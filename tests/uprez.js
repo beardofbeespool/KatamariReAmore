@@ -1,0 +1,15 @@
+// The bigger menu pictures (uprez.js): made once in the background and kept, never swapped in while the player looks, from the next page on shown in place of the originals at the same size and place, and used again after a reload without making them again. Server on 8123. SHOTS=dir keeps pictures
+const { chromium } = require('playwright'), assert = require('assert'), DIR = process.env.SHOTS;
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 }), p = await c.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/pictures/.test(m.text())) errs.push(m.text()); });
+  const U = 'http://localhost:8123/menu.html?screen=', left = () => p.evaluate(async () => { let n = 0; for (const s of KUprez.SHEETS) if (!await KPack.KStore.get('hi/' + s)) n++; return n; }), look = s => p.evaluate(s => { const e = document.querySelector(s), c = getComputedStyle(e); return [/^url\("blob:/.test(c.backgroundImage), c.backgroundSize, c.backgroundPosition]; }, s);
+  await p.goto(U + 'stage&plain&unlock=all'); await p.waitForTimeout(900); const was = {}; for (const s of ['.tile', '.ic.iopt', '.xpic', '.sky1']) was[s] = await look(s); if (DIR) await p.screenshot({ path: DIR + '/plain.png' });
+  const t = Date.now(); await p.goto(U + 'stage&unlock=all'); for (let i = 0; i < 90 && await left(); i++) await p.waitForTimeout(500); assert.strictEqual(await left(), 0); console.log('made in', ((Date.now() - t) / 1000).toFixed(1), 's'); for (const s in was) assert.deepStrictEqual((await look(s))[0], was[s][0], 'swapped in on the open page: ' + s);
+  await p.reload(); await p.waitForTimeout(1200);
+  for (const s in was) { const n = await look(s); assert(n[0], s); assert.deepStrictEqual(n.slice(1), was[s].slice(1), s); } if (DIR) await p.screenshot({ path: DIR + '/sharp.png' });
+  const mb = await p.evaluate(async () => { let n = 0; for (const s of KUprez.SHEETS) n += (await KPack.KStore.get('hi/' + s)).buf.byteLength; return n / 1e6; }); console.log('kept', mb.toFixed(1), 'MB');
+  let made = 0; p.on('worker', () => made++); await p.reload(); await p.waitForTimeout(1500); assert.strictEqual(made, 0); assert((await look('.tile'))[0]); for (const s of ['pack', 'mode', 'extra']) { await p.goto(U + s + '&unlock=all'); await p.waitForTimeout(1200); if (DIR) await p.screenshot({ path: DIR + '/sharp_' + s + '.png' }); }
+  await p.goto('http://localhost:8123/menu.html'); await p.waitForTimeout(900); await p.mouse.click(5, 5); await p.waitForTimeout(300); await p.mouse.click(5, 5); await p.waitForTimeout(1500); if (DIR) await p.screenshot({ path: DIR + '/sharp_title.png' });
+  await p.evaluate(() => { pack = 1; stageScreen(); document.querySelector('#sStage [data-go=rec]').click(); }); await p.waitForTimeout(700); if (DIR) await p.screenshot({ path: DIR + '/sharp_rec.png' });
+  await b.close(); assert(!errs.length, errs.join('\n')); console.log('PASS uprez');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -1,0 +1,13 @@
+// the pause menu, achievements, and silence in a hidden tab. Server on 8123: node tests/pause_and_silence.js. SHOTS=dir keeps pictures
+const { chromium } = require('playwright'), assert = require('assert'), DIR = process.env.SHOTS;
+const CLASSIC = JSON.stringify({ far: true, climb: true, pachud: true, ballflat: true, dots: false, wide: false, gatepass: false, climbfast: false, mig1227: 1, classic: true });
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), errs = [];
+  const game = async (q, ls) => { const c = await b.newContext({ viewport: { width: 960, height: 540 } }), p = await c.newPage(); p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(l => { for (const k in l || {}) if (localStorage.getItem(k) === null) localStorage.setItem(k, l[k]); const A = window.AudioContext; window.CTX = []; window.AudioContext = class extends A { constructor(o) { super(o); window.CTX.push(this); } }; }, ls); await p.goto('http://localhost:8123/game.html?' + q); await p.waitForFunction(() => typeof G !== 'undefined' && G.ready, null, { timeout: 90000 }); return p; };
+  { // a hidden page is silent, also while the King talks, and goes on afterwards
+    const p = await game('stage=S001&mode=timeattack&king=1'); await p.mouse.click(5, 300); await p.waitForTimeout(1500); const st = () => p.evaluate(() => CTX.map(c => c.state).join()); const a = await st(); const hide = h => p.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+    await hide(true); await p.waitForTimeout(400); await p.evaluate(() => { KSnd.start(); KSnd.talk(false); KSnd.talk(true); KSnd.bgm('KD_BGM_03'); }); await p.waitForTimeout(600); const h = await st(); await hide(false); await p.waitForTimeout(600); const c = await st(); console.log('sound: open', a, '| hidden', h, '| back', c); assert(a === 'running' && h === 'suspended' && c === 'running');
+    await p.evaluate(() => { if (kin) kinEnd(); setPause(true); }); await p.waitForTimeout(700); if (DIR) await p.screenshot({ path: DIR + '/pause.png' }); await p.hover('.pm .pmB:nth-child(2)').catch(() => {}); await p.waitForTimeout(200); if (DIR) await p.screenshot({ path: DIR + '/pausehover.png' }); await p.context().close(); }
+  // Pac-Man's ghosts and fruit: tests/extra_stages.js
+  await b.close(); assert(!errs.length, errs.join('\n')); console.log('PASS pause_and_silence');
+})().catch(e => { console.error(e); process.exit(1); });

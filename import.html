@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Katamari Re-Amore: add your game</title>
+<style>
+  :root { color-scheme: dark; --bg: #120a26; --card: #21143f; --line: #6a4fb0; --fg: #f6f1ff; --mut: #b9abd9; --go: #ffd24a; --bad: #ff8f8f; }
+  * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 0, #3a2170, var(--bg) 60%); color: var(--fg); font: 16px/1.5 "Trebuchet MS", system-ui, sans-serif; padding: 24px max(16px, env(safe-area-inset-left)); }
+  main { width: 100%; max-width: 560px; } h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; } p { margin: 0 0 14px; color: var(--mut); }
+  #drop { display: block; border: 2px dashed var(--line); border-radius: 18px; background: var(--card); padding: 40px 20px; text-align: center; cursor: pointer; } #drop.over, #drop:focus-within { border-color: var(--go); }
+  #drop b { display: block; font-size: 19px; } #drop span { color: var(--mut); font-size: 14px; } #file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .box { background: var(--card); border-radius: 18px; padding: 22px 20px; } #bar { height: 12px; border-radius: 6px; background: #0006; overflow: hidden; margin: 12px 0 8px; } #fill { height: 100%; width: 0; background: linear-gradient(90deg, #ff4d4d, #ffa53d, #ffe94d, #4de06a, #4d9bff, #b45dff); }
+  button, .btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 12px 22px; background: var(--go); color: #2b1b00; cursor: pointer; text-decoration: none; display: inline-block; } button.q { background: transparent; color: var(--mut); font-weight: 400; text-decoration: underline; padding: 12px 8px; }
+  #logo { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto 22px; filter: drop-shadow(0 0 14px #c9a8ff99); }
+  #lang { float: right; font: inherit; font-size: 14px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; margin: 0 0 12px 12px; } h1 { clear: right; }
+  #err { color: var(--bad); } ul { margin: 14px 0 0; padding-left: 20px; color: var(--mut); font-size: 14px; } code { font-size: 13px; color: var(--fg); overflow-wrap: anywhere; } [hidden] { display: none !important; }
+</style></head><body><main>
+  <img id="logo" src="art/nonny/TITLE_RE.png" alt="Katamari Re-Amore" width="504" height="88">
+  <select id="lang" aria-label="Language"></select>
+  <h1>Add your copy of Katamari Amore</h1>
+  <div id="sPick"><p>This page builds the game from your own copy of the iOS app, version 1.3.2. It happens on this device. The file is not uploaded.</p>
+    <label id="drop"><b>Drop your decrypted IPA here</b><span>or tap to choose the file</span><input type="file" id="file" accept=".ipa,.zip,application/octet-stream,application/zip"></label>
+    <p id="err" role="alert" hidden style="margin-top:14px"></p>
+    <ul><li>The IPA must be decrypted. A file straight from the App Store does not work.</li><li><span>The file this was made with:</span> <code translate="no">jp.co.bandainamcogames.NBGI0069-iOS4.3-(Clutch-2.0.4).ipa</code></li><li>If you’ve misplaced your copy, I’m sure someone on the INTERNET has ARCHIVEd it.</li><li>It needs about 250 MB of space in this browser, and takes under a minute.</li><li>You do this once per browser. Clearing the site data removes it.</li></ul></div>
+  <div id="sWork" class="box" hidden><b id="step">Reading the file</b><div id="bar"><div id="fill"></div></div><p style="margin:0">Keep this page open.</p></div>
+  <div id="sDone" class="box" hidden><p id="sum" style="color:var(--fg)"></p><a class="btn" href="menu.html">Play</a> <button class="q" id="wipe">Remove the game from this browser</button></div>
+</main>
+<script src="lang.js?v=22"></script>
+<script src="pack.js?v=9"></script>
+<script>
+const $ = id => document.getElementById(id), tr = KLang.tr, NAMES = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español'], ['ja', '日本語']].concat(KLang.korean ? [['ko', '한국어']] : []), show = id => { for (const s of ['sPick', 'sWork', 'sDone']) $(s).hidden = s !== id; };
+for (const [c, n] of NAMES) { const o = document.createElement('option'); o.value = c; o.textContent = n; $('lang').appendChild(o); }
+try { $('lang').value = localStorage.getItem('kl_lang') || 'en'; } catch (e) {}
+if (!$('lang').value) $('lang').value = 'en'; const paint = () => { document.documentElement.lang = $('lang').value; KLang.dom(document.body); }; paint(); let lastErr = '', lastMb = 0;
+$('lang').onchange = () => { try { localStorage.setItem('kl_lang', $('lang').value); } catch (e) {} if ($('lang').value === 'ko' && !window.KKo) { const k = document.createElement('script'); k.src = 'ko.js?v=15'; k.onload = () => $('lang').onchange(); document.head.appendChild(k); } paint(); if (lastErr) $('err').textContent = tr(lastErr); if (lastMb) $('sum').textContent = tr('Ready. {0} MB saved in this browser.', lastMb); };
+function fail(t) { lastErr = t; show('sPick'); $('err').textContent = tr(t); $('err').hidden = false; }
+function take(f) {
+  if (!f) return; $('err').hidden = true; if (typeof DecompressionStream === 'undefined' || typeof indexedDB === 'undefined') { fail('This browser is too old for the import. Please update it.'); return; }
+  show('sWork'); $('fill').style.width = '0'; $('step').textContent = tr('Reading the file'); try { localStorage.removeItem('kimport'); } catch (e) {} if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  const w = new Worker('import_worker.js?v=6');
+  w.onerror = e => { w.terminate(); console.error(e.message); fail('The import stopped. Please try again.'); };
+  w.onmessage = e => { const m = e.data; if (m.error) { w.terminate(); fail(m.error); return; }
+    if (m.ok) { w.terminate(); try { localStorage.setItem('kimport', '1'); } catch (q) {} done(m); return; } $('step').textContent = tr(m.step); $('fill').style.width = (100 * m.done / m.total) + '%'; };
+  w.postMessage(f);
+}
+function done(m) { lastMb = m.mb; $('sum').textContent = tr('Ready. {0} MB saved in this browser.', m.mb); show('sDone'); }
+$('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
+for (const ev of ['dragover', 'dragenter']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }); for (const ev of ['dragleave', 'drop']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }); addEventListener('drop', e => { if (!$('sPick').hidden) take(e.dataTransfer.files[0]); });
+$('wipe').onclick = async () => { try { localStorage.removeItem('kimport'); await KPack.KStore.clear(); } catch (e) {} show('sPick'); };
+KPack.KStore.get('meta').then(m => { if (m && m.version === KPack.KStore.VERSION && localStorage.getItem('kimport') === '1') done({ files: m.files, audio: m.audio.length, mb: Math.round(m.bytes / 1e6) }); }).catch(() => {});
+</script></body></html>

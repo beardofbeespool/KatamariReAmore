@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Katamari Re-Amore</title>
+<style>html, body { background: #000; }</style>
+<link rel="stylesheet" href="ui.css?v=77">
+</head>
+<body class="boot">
+<!-- the menus over the sky, laid out for 16:9 (1280 by 720) or, on a tall screen, 720 wide; the sky fills the whole window -->
+<div id="sky"><div class="sky1" style="background-image:url(ui/MODE/ModMBG.png)"></div><div class="sky2" style="background-image:url(ui/MODE/ModK&R.png)"></div></div>
+<div id="wbox">
+  <!-- stage pack select -->
+  <div class="scr" id="sPack">
+    <div class="wtop mid"><h1 id="pkHdr"></h1></div>
+    <div id="pkBtns"></div>
+    <div class="wbar"><button class="pill" data-go="opt"><i class="ic iopt"></i><span>Options</span></button><button class="pill" data-go="rec"><i class="ic irec"></i><span>Records</span></button><button class="pill" data-go="ach"><i class="ic iach"></i><span>Achievements</span></button><button class="pill" data-go="alb"><i class="ic ialb"></i><span>Collection</span></button></div>
+  </div>
+  <!-- stage select -->
+  <div class="scr" id="sStage">
+    <div class="wtop"><h1 id="stHdr"></h1><button class="pill" id="stOpen"><i class="ic ilock"></i><span></span></button><button class="pill" id="stBack"><i class="ic iret"></i><span>Main Menu</span></button></div>
+    <div id="stTiles"></div>
+    <div class="wbar"><button class="pill" id="stOpt" data-go="opt"><i class="ic iopt"></i><span>Options</span></button><button class="pill" id="stRec" data-go="rec"><i class="ic irec"></i><span>Records</span></button><button class="pill" id="stAch" data-go="ach"><i class="ic iach"></i><span>Achievements</span></button><button class="pill" id="stAlb" data-go="alb"><i class="ic ialb"></i><span>Collection</span></button><button class="pill" id="stDemo"><i class="ic iplay"></i><span>Replay Intro</span></button></div>
+    <div class="note" id="stInfo"></div>
+  </div>
+  <!-- the three extra stages -->
+  <div class="scr" id="sExtra">
+    <div class="wtop"><h1>Select Extra Stage</h1><button class="pill" id="xsOpen"><i class="ic ilock"></i><span></span></button><button class="pill" id="xsBack"><i class="ic iret"></i><span>Main Menu</span></button></div>
+    <div id="xsCards"></div>
+    <div class="wbar"><button class="pill" data-go="opt"><i class="ic iopt"></i><span>Options</span></button><button class="pill" data-go="rec"><i class="ic irec"></i><span>Records</span></button><button class="pill" data-go="ach"><i class="ic iach"></i><span>Achievements</span></button><button class="pill" data-go="alb"><i class="ic ialb"></i><span>Collection</span></button></div>
+    <div class="note" id="xsInfo"></div>
+  </div>
+  <!-- mode select -->
+  <div class="scr" id="sMode">
+    <div class="wking" style="background-image:url(ui/MODE/ModK&R.png)"></div>
+    <div class="wtop"><h1 id="mHdr"></h1><button class="pill" id="mBack"><i class="ic iret"></i><span>Back</span></button></div>
+    <div id="mBtns"></div>
+    <div id="mInfo"></div>
+  </div>
+</div>
+<div class="kbox" id="box">
+  <!-- logo -->
+  <div class="scr" id="sLogo" style="background:#fff">
+    <!-- TITLE000 holds two pictures: BANDAI NAMCO Games at 164,94 and the old namco logo at 173,151 (FUN_0002ed94) -->
+    <div class="img" id="lg1" style="left:164px;top:94px;width:152px;height:132px;background-image:url(ui/TITLE/TITLE000.png);opacity:0"></div>
+    <div class="img" id="lg2" style="left:173px;top:151px;width:136px;height:22px;background-image:url(ui/TITLE/TITLE000.png);background-position:0 -133px;opacity:0"></div>
+  </div>
+  <!-- title -->
+  <div class="scr" id="sTitle"><div id="tBlk" style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9"></div>
+    <div class="img" style="left:0;top:0;width:480px;height:320px;background-image:url(ui/TITLE/TITLE001.png);background-position:-1px 0"></div>
+    <!-- Katamari Re-Amore, the game's own logo in two parts with "re-" (lettering by Nonny) between them, close enough to fit the 480 wide screen -->
+    <div id="tLogo"><div class="img" style="left:2px;top:2px;width:229px;height:98px;background-image:url(ui/LOGOE/TITLE_L.png);background-position:-45px 0"></div><img src="art/nonny/RE.png" alt="" style="position:absolute;left:235px;top:43px;width:85px;height:48px"><div class="img" style="left:317px;top:2px;width:161px;height:98px;background-image:url(ui/LOGOE/TITLE_L.png);background-position:-288px 0;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 51px,8px 51px)"></div></div>
+    <div id="tLogoJa" style="display:none;position:absolute;left:0;top:18px;width:480px;text-align:center;font-size:44px;font-weight:bold;color:#ffe45c;-webkit-text-stroke:2px #7a2a00;paint-order:stroke fill;text-shadow:0 3px 0 #7a2a00;letter-spacing:2px">塊魂 モバイル 2</div>
+    <!-- the game's own Japanese logo (LOGOJ in the IPA) and "encore" under it (lettering by Nonny); the text above only if an old import lacks the picture -->
+    <img id="tEnc" src="art/nonny/ENCORE.png" alt="アンコール" style="display:none;position:absolute;left:102px;top:107px;width:184px;height:31px;pointer-events:none">
+    <div class="small" id="tLang" style="right:12px;top:10px;font-size:14px">Language</div>
+    <div class="small" id="tStart" style="left:50%;bottom:34px;transform:translateX(-50%);font-size:16px;padding:5px 18px;animation:bl 1.1s infinite">Touch to start</div>
+  </div>
+  <!-- records: the clipboard art from SCORE.dat. Best results per stage and mode, kept in this browser -->
+  <div class="scr" id="sRec">
+    <div class="img" style="left:0;top:0;width:512px;height:512px;background-image:url(ui/SCORE/ScoSPC2.png)"></div>
+    <div class="img" style="left:185px;top:0;width:292px;height:320px;background-image:url(ui/SCORE/ScoSCORE.png)"></div>
+    <div class="clip" id="rcHdr"></div><div class="clip" id="rcMode"></div><div id="rcRows"></div>
+    <div class="alb" id="rcT"></div><div id="rcLst"></div><div class="small" id="rcSet" style="right:301px;top:18px"></div><div class="abcir" id="rcBack" style="left:10px;top:10px"><i class="ru"></i></div>
+  </div>
+  <!-- collection: the album book from ALBUM.dat. The items that were stuck on the ball when a stage was cleared -->
+  <div class="scr" id="sAlb">
+    <div class="img" style="left:0;top:0;width:512px;height:512px;background-image:url(ui/ALBUM/AlbSPC.png)"></div>
+    <div class="img" id="abBg1" style="left:0;top:0;width:480px;height:320px;background-image:url(ui/ALBUM/AlbBG1.png);display:none"></div>
+    <!-- cover: the pack or stage to open on the left, the closed book on the right (reference video) -->
+    <div id="abCover">
+      <div class="img" id="abBook" style="left:231px;top:0;width:250px;height:320px;background-image:url(ui/ALBUM/AlbBG0.png)"></div>
+      <div class="alb" id="abLt"></div><div id="abLst"></div>
+      <div class="alb" id="abHdr"></div><div class="alb" id="abPill"></div><div class="alb" id="abInfo"></div>
+      <div class="abcir" id="abBack" style="left:11px;top:9px"><i class="ru"></i></div>
+    </div>
+    <!-- item pages: 6 names a page on the left, the picture and the text on the right (reference video) -->
+    <div id="abItems" style="display:none">
+      <div class="abcir" id="abRet" style="left:11px;top:9px"><i class="ru"></i></div>
+      <div class="alb" id="abTitle"></div><div id="abBtns"></div>
+      <div class="alb" id="abPg"></div>
+      <div class="abcir" id="abPrev" style="left:11px;top:268px"><i class="al"></i></div><div class="abcir" id="abNext" style="left:431px;top:268px"><i class="ar"></i></div>
+      <canvas id="abPic" width="288" height="290"></canvas>
+      <div class="alb" id="abDesc"></div>
+    </div>
+  </div>
+  <!-- mission card: the King, then his briefing -->
+  <div class="scr" id="sXB">
+    <div class="img" id="xbArt" style="left:0;top:0;width:512px;height:512px"></div>
+    <div id="xbLogo"></div>
+    <div id="xbTxt"></div>
+    <div class="abbtn" id="xbGo" style="left:265px;top:274px;width:156px;height:38px;line-height:36px;font-size:13px"></div>
+    <div class="abcir" id="xbBack" style="left:6px;top:4px"><i class="ru"></i></div>
+  </div>
+  <div class="scr" id="sKing">
+    <div class="img" style="left:0;top:0;width:512px;height:512px;background-image:url(ui/KING/KinSKING.png)"></div><div class="img kng2" style="left:108px;top:36px;width:256px;height:64px;background-image:url(ui/KING/KinSKNG2.png)"></div>
+    <div class="dlg kb" id="kDlg"><div class="t"></div><div class="n">&#9660;</div></div>
+    <div class="small" id="kSkip" style="right:12px;top:10px">Skip</div>
+  </div>
+  <!-- opening story: the original's intro sprites and script tables, played by intro.js -->
+  <div class="scr" id="sDemo" style="background:#000">
+    <canvas id="dCv" width="480" height="320" style="position:absolute;left:0;top:0"></canvas>
+    <div class="small" id="dSkip" style="right:12px;top:10px">Skip</div>
+  </div>
+</div>
+<div id="pause" class="pm" style="display:none"></div>
+<script src="pack.js?v=9"></script>
+<script src="lang.js?v=22"></script>
+<script src="load.js?v=51"></script>
+<script src="audio.js?v=71"></script>
+<script src="text.js?v=58"></script>
+<script src="intro.js?v=51"></script>
+<script src="pad.js?v=12"></script>
+<script src="thumb.js?v=4"></script>
+<script src="uprez.js?v=2"></script>
+<script src="options.js?v=2"></script>
+<script src="menu.js?v=94"></script>
+<script src="pause.js?v=12"></script>
+</body>
+</html>

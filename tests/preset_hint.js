@@ -1,0 +1,13 @@
+// The line under the presets: a mix of your own says that it saves no records while one of Easy's options is on. Server on 8123: node tests/preset_hint.js. SHOTS=dir keeps pictures.
+const { chromium } = require('playwright'), assert = require('assert'), T = 'An Easy option is on, so no records';
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
+  const page = async (q, w = 960, h = 540, l = 'en') => { const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); await p.addInitScript(l => localStorage.setItem('kl_lang', l), l); p.on('pageerror', e => errs.push(e.message)); await p.goto('http://localhost:8123/game.html?' + q); await p.waitForFunction(() => typeof G !== 'undefined' && G.ready, null, { timeout: 90000 }); await p.evaluate(() => { if (kin) kinEnd(); }); return p; };
+  const line = (p, set, on) => p.evaluate(([set, on]) => { applyPreset(set); for (const k of on) OPT[k] = !OPT[k]; saveOpt(); setPause(false); setPause(true); PM.page('Rolling'); return document.querySelector('.pmPreT span').textContent; }, [set, on]);
+  const p = await page('stage=S001&mode=timeattack'), own = 'Records save to Amore';
+  for (const [set, on, want] of [['amore', ['dots'], own], ['amore', ['dashinf'], T], ['classic', ['minute'], T], ['amore', ['nocrumble', 'dots'], T], ['amore', ['safe'], own], ['easy', ['minute', 'dashinf', 'nocrumble', 'safe', 'dots'], own]]) assert.strictEqual(await line(p, set, on), want, set + ' ' + on);
+  assert((await line(p, 'easy', [])).endsWith('No records')); assert(!(await line(p, 'amore', [])).includes('Records')); await p.context().close();
+  const x = await page('stage=S007&mode=extra'); assert.strictEqual(await line(x, 'amore', ['safe']), T); await x.context().close();
+  for (const [w, h] of [[960, 540], [780, 360], [390, 780]]) for (const l of ['en', 'fr', 'de', 'it', 'es', 'ja']) { const q = await page('stage=S001&mode=timeattack', w, h, l); await line(q, 'amore', ['dashinf']); const r = await q.evaluate(() => { const s = document.querySelector('.pmPreT span'), c = s.getBoundingClientRect(), P = document.querySelector('.pmSets').getBoundingClientRect(); return [s.textContent, c.right <= innerWidth && c.bottom <= P.top + 2, Math.round(c.height)]; }); if (h !== 540) console.log(w, l, r.join(' | ')); assert(r[1] && (l === 'en') === (r[0] === T), l + ' ' + w + ' fits'); if (process.env.SHOTS) await q.screenshot({ path: process.env.SHOTS + '/ph_' + w + l + '.png' }); await q.context().close(); }
+  await b.close(); assert(!errs.length, errs.join('\n')); console.log('PASS preset_hint');
+})().catch(e => { console.error(e); process.exit(1); });
