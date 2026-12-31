@@ -16,7 +16,15 @@ If you've misplaced your copy, I'm sure someone on the INTERNET has ARCHIVEd it.
 2. Wait. It takes under a minute and about 250 MB of browser storage.
 3. Press Play.
 
-The game is built on your device and nothing is uploaded. You only do this once per browser. Add the page to your home screen to play offline.
+The game is built on your device and nothing is uploaded. You only do this once per browser.
+
+### Full screen
+
+On a phone or tablet, add the game to your home screen. It opens without the browser's bars and works offline.
+
+- **iPhone and iPad:** do this before you import. Open the game page in Safari, tap Share, then Add to Home Screen. Open the game from its new icon and import your IPA there. The app keeps its own import and records, apart from the browser.
+- **Android:** open the game page in Chrome, then choose Add to Home screen or Install app in the menu.
+- **Computer:** press F11, or Control+Command+F on a Mac.
 
 ## How to play
 

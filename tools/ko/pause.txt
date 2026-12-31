@@ -124,3 +124,7 @@ Sharper menu pictures=메뉴 그림을 선명하게
 Select Stage=스테이지를 고르세요
 Select Mode=모드를 고르세요
 Stop Rolling=그만 굴리기
+Full screen on iPhone and iPad=iPhone과 iPad에서 전체 화면으로 하기
+Do this before you import. The app keeps its own import and records, apart from this browser.=가져오기 전에 하세요. 앱의 데이터와 기록은 이 브라우저와 따로 저장됩니다.
+Tap Share, then Add to Home Screen.=공유를 누른 다음 홈 화면에 추가를 누르세요.
+Open the game from its new icon and import your IPA there.=새 아이콘으로 게임을 열고 거기서 IPA를 가져오세요.
