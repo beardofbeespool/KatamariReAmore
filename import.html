@@ -25,7 +25,7 @@
   <div id="sDone" class="box" hidden><p id="sum" style="color:var(--fg)"></p><a class="btn" href="menu.html">Play</a> <button class="q" id="wipe">Remove the game from this browser</button></div>
 </main>
 <script src="lang.js?v=26"></script>
-<script src="pack.js?v=11"></script>
+<script src="pack.js?v=12"></script>
 <script>
 // an iPhone or an iPad (which calls itself a Mac) in the browser, not opened from the home screen: there the bars stay, and what is imported here is not seen from the home screen
 const IOS = (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !navigator.standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
@@ -37,7 +37,7 @@ $('lang').onchange = () => { try { localStorage.setItem('kl_lang', $('lang').val
 function fail(t) { lastErr = t; show('sPick'); $('err').textContent = tr(t); $('err').hidden = false; }
 function take(f) {
   if (!f) return; $('err').hidden = true; if (typeof DecompressionStream === 'undefined' || typeof indexedDB === 'undefined') { fail('This browser is too old for the import. Please update it.'); return; }
-  show('sWork'); $('fill').style.width = '0'; $('step').textContent = tr('Reading the file'); try { localStorage.removeItem('kimport'); } catch (e) {} if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  show('sWork'); KPack.KStore.drop(); $('fill').style.width = '0'; $('step').textContent = tr('Reading the file'); try { localStorage.removeItem('kimport'); } catch (e) {} if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const w = new Worker('import_worker.js?v=8');
   w.onerror = e => { w.terminate(); console.error(e.message); fail('The import stopped. Please try again.'); };
   w.onmessage = e => { const m = e.data; if (m.error) { w.terminate(); fail(m.error); return; }
@@ -47,6 +47,6 @@ function take(f) {
 function done(m) { lastMb = m.mb; $('sum').textContent = tr('Ready. {0} MB saved in this browser.', m.mb); show('sDone'); }
 $('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
 for (const ev of ['dragover', 'dragenter']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); }); for (const ev of ['dragleave', 'drop']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); }); addEventListener('drop', e => { if (!$('sPick').hidden) take(e.dataTransfer.files[0]); });
-$('wipe').onclick = async () => { try { localStorage.removeItem('kimport'); await KPack.KStore.clear(); } catch (e) {} show('sPick'); };
+$('wipe').onclick = async () => { try { localStorage.removeItem('kimport'); KPack.KStore.drop(); await KPack.KStore.clear(); } catch (e) {} show('sPick'); };
 KPack.KStore.get('meta').then(m => { if (m && m.version === KPack.KStore.VERSION && localStorage.getItem('kimport') === '1') done({ files: m.files, audio: m.audio.length, mb: Math.round(m.bytes / 1e6) }); }).catch(() => {});
 </script></body></html>

@@ -1,5 +1,5 @@
 // Builds the game's data from the player's decrypted IPA, inside this browser (import.html). Nothing is sent anywhere. Messages out: { step, done, total } while working, then { ok, files, audio, mb } or { error }.
-importScripts('ipa.js?v=3', 'pack.js?v=11', 'uprez.js?v=3');
+importScripts('ipa.js?v=3', 'pack.js?v=12', 'uprez.js?v=3');
 const MODS = ['stage', 'models', 'strings', 'names', 'info', 'core', 'ui', 'play', 'extra'], NEEDS_TEX = new Set(['models', 'core']);
 const NOSPACE = 'There is not enough free space for this site. About 250 MB is needed. Private windows often have less.';
 const say = m => postMessage(m), K = self.KIpa, { build, KStore } = self.KPack;

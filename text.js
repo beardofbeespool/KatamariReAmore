@@ -63,5 +63,11 @@
     [['CHECKBOARD', 'S'], ['CARD', 'J'], ['SKULL', 'T'], ['MANTANKEN_D', 'S'], ['SALE', 'S'], ['COFFIN', 'E'], ['CHINAMENU', 'S'], ['KIRIN', 'J'], ['SPACEDOG', 'S'], ['CHAKURIKU', 'T'], ['GRANGE', 'E'], ['SEADRA', 'S'], ['BERRY', '']],
     [['MASCOT', 'S'], ['MONOCYCLE', 'E'], ['MANHOLE', 'J'], ['OBELISK', 'S'], ['BEEFBONE', 'T'], ['BIGMONEY', 'S'], ['REDBEANS', 'T'], ['SHERIFF', 'S'], ['ROSETTA', 'S'], ['SHIP06', 'J'], ['TAXFREE', 'S'], ['COLTOWER', 'E'], ['FISH04_D', '']],
     [['GREETING', 'T'], ['PICTUREBOOK', 'S'], ['TOOTHFAIRY', 'J'], ['MANBALLOON_D', 'S'], ['WOLFMAN', ''], ['JACK02', ''], ['GUARD', 'S'], ['TABLESOCCER', 'T'], ['HOTDOGSHOP', 'S'], ['TURKEY', 'J'], ['GASBAG', ''], ['CHERRY', ''], ['BOSSGALAGA', '']]];
-  root.KText = { ACH, FIX, load, setPack, LANGS, get lang() { return lang; }, names, info, group, groupN, clean, fill, pages, fmtTime, fmtSize, dialog, fit };
+  // The letters of the game, ready to draw. When KData.cssFix changes a style sheet, Safari makes its fonts anew, not loaded, and an answer that was asked for before never comes: then it is asked again
+  let fontP = null;
+  function font() {
+    const F = typeof document !== 'undefined' && document.fonts; if (!F) return Promise.resolve(); if (fontP) return fontP;
+    return fontP = new Promise(ok => { let t = 0; const end = () => { clearInterval(t); ok(); }, ask = () => F.load('22px KRound').then(end, end), look = () => { for (const f of F) if (/KRound/.test(f.family)) { if (f.status === 'loaded') end(); else if (f.status === 'unloaded') ask(); } }; ask(); t = setInterval(look, 20); });
+  }
+  root.KText = { ACH, FIX, font, load, setPack, LANGS, get lang() { return lang; }, names, info, group, groupN, clean, fill, pages, fmtTime, fmtSize, dialog, fit };
 })(window);

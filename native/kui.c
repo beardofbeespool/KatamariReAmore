@@ -402,7 +402,7 @@ static int drawAll(KUi *U, KPlay *P, int w, int h, double dt) {
 }
 /* game.js fpsTick: beside the Pause button */
 static void fps(KUi *U, double dt) {
-  char s[16]; KStyle st; if (U->scr != KS_PLAY || !ksave_get(U->V, "opt.fps", 0)) { U->fpsN = U->fpsV = 0; U->fpsT = 0; return; }
+  char s[24]; KStyle st; if (U->scr != KS_PLAY || !ksave_get(U->V, "opt.fps", 0)) { U->fpsN = U->fpsV = 0; U->fpsT = 0; return; }
   U->fpsN++; U->fpsT += dt; if (U->fpsT >= 0.5) { U->fpsV = (int)(U->fpsN / U->fpsT + 0.5); U->fpsN = 0; U->fpsT = 0; } if (!U->fpsV) return; snprintf(s, sizeof s, "%d FPS", U->fpsV); st = ktext_style(9, 1, 1, 1, 0); ktext_draw(U->T, s, 302, topY(U) + 3, 0, &st, -1);
 }
 int kui_draw(KUi *U, KPlay *P, int w, int h, double dt) { int c; U->saying = 0; c = drawAll(U, P, w, h, dt); fps(U, dt); ksound_talk(U->A, U->saying && !U->paused); return c; }

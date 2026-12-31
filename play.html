@@ -13,7 +13,12 @@
 <script>
 // This page stays open and holds the sound (audio.js puts its context here) and the pictures of the menus (pack.js). The menus and the stages load inside it, so the one tap a browser asks for before it allows sound lasts until the page is closed
 // The context is made by this page's own script. Made by a page inside, a browser may count it as that page's and close it with it
-window.KShell = { ctx: null, made: 0, make() { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.made++; return this.ctx = new C(); }, wake() { return this.ctx.resume(); } };
+window.KShell = { ctx: null, made: 0, make() { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.made++; return this.ctx = new C(); }, wake() { return this.ctx.resume(); },
+  // the game's data from the import (pack.js), read once and lent to every page: a new copy of 240 MB for each filled the memory. at: which import it is
+  data(at) {
+    if (this.dataAt !== at) { this.drop(); this.dataAt = at; this.pack = new Promise((ok, no) => { const q = indexedDB.open('katamari-import', 1); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('f', 'readonly'), r = t.objectStore('f').get('pack'); t.oncomplete = () => { q.result.close(); ok(r.result); }; t.onerror = t.onabort = () => { q.result.close(); no(t.error); }; }; }); this.pack.catch(() => { if (this.dataAt === at) this.drop(); }); }
+    return this.pack;
+  }, drop() { this.pack = this.dataAt = null; } };
 const OWN = /^(menu|game|import)\.html(\?[\w=&.,%-]*)?$/, at = location.hash.slice(1), f = document.createElement('iframe');
 f.title = 'Katamari Re-Amore'; f.allow = 'autoplay; gamepad; fullscreen';
 f.onload = () => { try { const l = f.contentWindow.location, p = l.pathname.split('/').pop() + l.search; if (OWN.test(p)) history.replaceState(history.state, '', '#' + p); } catch (e) { } f.contentWindow.focus(); };   // the address follows, so a reload opens the same page

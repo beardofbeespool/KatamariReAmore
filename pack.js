@@ -124,9 +124,9 @@
   };
   // The player's own import (import.html): everything built from the IPA is kept in this browser's IndexedDB: 'pack' (a KPK1 pack, as a plain buffer: WebKit refuses Blobs in IndexedDB in private windows), 'audio/<name>.caf' (the original sound files) and 'meta'
   const idb = (mode, fn) => new Promise((ok, no) => { const q = indexedDB.open('katamari-import', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('f', mode), r = fn(t.objectStore('f')); t.oncomplete = () => { q.result.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { q.result.close(); no(t.error || new Error('the browser did not save the data')); }; }; });
-  const KStore = { get: k => idb('readonly', s => s.get(k)), put: (k, v) => idb('readwrite', s => s.put(v, k)), clear: () => idb('readwrite', s => s.clear()), VERSION: 1 };
+  const KStore = { drop() { if (SHELL && SHELL.KShell.drop) SHELL.KShell.drop(); }, get: k => idb('readonly', s => s.get(k)), put: (k, v) => idb('readwrite', s => s.put(v, k)), clear: () => idb('readwrite', s => s.clear()), VERSION: 1 };
   async function openStore() {
-    const meta = await KStore.get('meta'); if (!meta || meta.version !== KStore.VERSION) return null; const pk = await open(await KStore.get('pack')), au = new Set(meta.audio);
+    const meta = await KStore.get('meta'); if (!meta || meta.version !== KStore.VERSION) return null; let d = null; if (SHELL && SHELL.KShell.data) try { d = await SHELL.KShell.data(meta.at); } catch (e) { } const pk = await open(d || await KStore.get('pack')), au = new Set(meta.audio);
     return { has: n => pk.has(n) || au.has(n), names: () => pk.names().concat(meta.audio), size: n => pk.size(n), bytes: async n => au.has(n) ? new Uint8Array(await KStore.get(n)) : pk.bytes(n), async read(n) { return au.has(n) ? KStore.get(n) : pk.read(n); }, meta };
   }
   const flag = () => { try { return localStorage.getItem('kimport') === '1'; } catch (e) { return false; } };

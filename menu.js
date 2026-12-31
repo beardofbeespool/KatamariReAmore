@@ -38,7 +38,7 @@ function reveal(e) {
 function fitWide() { const w = innerWidth, top = KSafe.t, h = innerHeight - top, tall = h > w * 1.02, s = tall ? Math.min(w / 720, h / 1310) : Math.min((w - 2 * Math.max(KSafe.l, KSafe.r)) / 1280, h / 720), W = tall ? 720 : 1280, H = tall ? h / s : 720, b = $('wbox'); document.body.classList.toggle('tall', tall); b.style.width = W + 'px'; b.style.height = H + 'px'; b.style.transform = `translate(${(w - W * s) / 2}px,${top + (h - H * s) / 2}px) scale(${s})`; }
 addEventListener('resize', fitWide); fitWide();
 const fitLine = (e, max) => { e.style.fontSize = ''; const w = e.scrollWidth, c = max || e.clientWidth; if (w > c + 1) e.style.fontSize = Math.floor(parseFloat(getComputedStyle(e).fontSize) * c / w * 10) / 10 + 'px'; };   // a long name gets smaller letters
-if (document.fonts) document.fonts.load('22px KRound').then(() => { for (const e of document.querySelectorAll('.scr.on .wname, .scr.on .wpack p')) fitLine(e); }).catch(() => {});   // measured again with the right letters, if they were not here yet
+KText.font().then(() => { for (const e of document.querySelectorAll('.scr.on .wname, .scr.on .wpack p')) fitLine(e); });   // measured again with the right letters, if they were not here yet
 const node = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 let hub = () => stageScreen();   // the screen that Options, Records, Achievements, and Collection go back to: packs, stages, or extra stages
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { KSnd.se('KD_SE_common_00'); ({ opt: options, rec: () => { recSet = null; recScreen('pack'); }, ach: achScreen, alb: () => albScreen('pack') })[b.dataset.go](); };
@@ -277,7 +277,7 @@ async function briefExtra() {
 
 (async function () {
   KLang.dom(document.body); document.documentElement.lang = KT.lang; KT.fit($('box')); const late = ms => new Promise(r => setTimeout(r, ms)), big = window.KUprez && !qs.has('plain') ? KUprez.use() : null;
-  await Promise.all([KT.load(), Promise.race([Promise.all([big, document.fonts ? document.fonts.load('22px KRound').catch(() => {}) : null]).catch(() => {}), late(4000)])]); if (big) big.then(left => setTimeout(() => KUprez.make(left), 1500)).catch(() => {});
+  await Promise.all([KT.load(), Promise.race([Promise.all([big, KT.font()]).catch(() => {}), late(4000)])]); if (big) big.then(left => setTimeout(() => KUprez.make(left), 1500)).catch(() => {});
   if (KT.lang === 'ja') { $('tLogo').style.display = $('tLogoJa').style.display = 'none'; $('tEnc').style.display = 'block'; const put = (i, css) => { i.id = 'tLogoJ'; i.style.cssText = 'position:absolute;pointer-events:none;' + css; $('sTitle').insertBefore(i, $('tEnc')); };
     titleArt = KData.ready.then(() => KData.has('ui/LOGOJ/TITLE_L.png') ? KData.img1('ui/LOGOJ/TITLE_L.png').then(i => put(i, 'left:113px;top:0;width:256px;height:256px')) : KData.img1('art/nonny/TITLE_LJ.png').then(i => put(i, 'left:113px;top:-2px;width:408px;height:408px'))).catch(() => { $('tLogoJa').style.display = 'block'; }); }   // from the player's import; else the traced one; else plain text
   if (KT.lang === 'ko') { const L = $('tLogo').children; L[0].style.cssText = 'left:66px;top:4px;width:118px;height:92px;background-image:url(art/nonny/KO.png)'; L[1].style.left = '173px'; L[2].style.left = '254px'; }   // Nonny's Korean lettering
@@ -291,5 +291,5 @@ if (window.KPad) {
   KPad.navRoot(() => (paused ? $('pause') : !$('tLangs').hidden ? $('tLangs') : document.querySelector('.scr.on')));
   { const skip = () => { const r = document.querySelector('.scr.on'), b = r && r.querySelector('[id$="Skip"]'); if (b && b.offsetParent !== null) b.click(); }; KPad.on('start', skip); addEventListener('keydown', e => { if (!KKeys.cap && !e.repeat && KKeys.of(KKeys.norm(e.code)) === 'pause') skip(); }); }   // Skip: Start, or the key for pause
   for (const [b, id] of [['lb', 'abPrev'], ['rb', 'abNext']]) KPad.on(b, () => { const e = $(id); if (e.offsetParent !== null && !e.classList.contains('off')) e.click(); });   // pages of the Collection
-  KPad.on('menuback', () => { if (langMenu.close && langMenu.close()) return; if (paused) { PM.leave(); return; } const r = document.querySelector('.scr.on'); const b = r && [...r.querySelectorAll('[id$="Back"], .back')].find(e => e.offsetParent !== null); if (b) b.click(); });
+  KPad.on('menuback', () => { if (langMenu.close && langMenu.close()) return; if (paused) { PM.leave(); return; } const r = document.querySelector('.scr.on'); const b = r && [...r.querySelectorAll('[id$="Back"], #abRet, .back')].find(e => e.offsetParent !== null); if (b) b.click(); });
 }

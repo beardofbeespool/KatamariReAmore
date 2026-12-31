@@ -330,7 +330,7 @@ function readInput() {
 const act = a => { const m = KKeys.map[a]; return !!(keys[m[0]] || keys[m[1]]); }, held2 = a => (act(a) || (window.KPad && KPad.state.force(a) > 0.5) ? 1 : 0), kbX = () => held2('right') - held2('left'), kbY = () => held2('up') - held2('down');
 const HOLD = { up: 1, down: 1, left: 1, right: 1, dash: 1, turn: 1, look: 1, eyes: 1 };
 function doAct(a) { if (a === 'again') { if (!paused) restartUI(); } else if (a === 'pause') { if (kin && !paused) kinSkipIt(); else setPause(!paused); } else if (a === 'sound') { KSnd.setMuted(!KSnd.isMuted()); syncSnd(); } else if (a === 'stop') { if (G.ready && !paused && !kin && $('bStop').style.display === 'block') $('bStop').click(); } }
-function pressed(c, e) { const a = KKeys.of(c); if (HOLD[a]) { lastKb = performance.now(); if (document.body) document.body.classList.add('noscreen'); } keys[c] = true; if (a && !e.repeat) doAct(a); return a; }
+function pressed(c, e) { const a = KKeys.of(c); if (e.repeat && !keys[c]) return a; if (HOLD[a]) { lastKb = performance.now(); if (document.body) document.body.classList.add('noscreen'); } keys[c] = true; if (a && !e.repeat) doAct(a); return a; }
 window.addEventListener('keydown', e => { const typing = e.target && e.target.tagName === 'TEXTAREA', c = KKeys.norm(e.code); if (typing) return; if (e.code === 'Escape') { if (paused) PM.leave(); else setPause(true); return; } if (e.metaKey || (e.ctrlKey && c !== 'Control' && !KKeys.of('Control'))) return; const a = pressed(c, e); if (a || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 window.addEventListener('keyup', e => { keys[KKeys.norm(e.code)] = false; });
 window.addEventListener('mousedown', e => { if (e.button === 0) return; const c = 'Mouse' + e.button; if (paused || kin) return; if (pressed(c, e)) e.preventDefault(); });
@@ -1146,7 +1146,7 @@ async function warmSounds() {
     try { const cg = await loadGroup('common', 'core', task); ball = makeBallCore(cg, parseInt(STAGE.slice(1), 10)); } catch (e) { G.err.push('core ' + e); ball = makeBall(); }
     try { ou = await loadGroup('common', 'ouji', task); } catch (e) { G.err.push('ouji ' + e); }
     task.grow(Object.keys(IMGS).length); await loadUI(task);
-    if (document.fonts) await Promise.race([document.fonts.load('22px KRound').catch(() => {}), new Promise(r => setTimeout(r, 3000))]);   // the letters are there with the first picture
+    await Promise.race([window.KText && KText.font ? KText.font() : null, new Promise(r => setTimeout(r, 3000))]);   // the letters are there with the first picture
     task.label('Setting up the stage'); task.grow(3); await new Promise(r => setTimeout(r, 30)); task.step(1);   // let the bar paint before the blocking part
     restart(KINGTALK); warm(); task.step(2); if (KINGTALK) kinIntro(); warmSounds().catch(() => {}); G.ready = true; $('load').style.display = 'none';
   } catch (e) { G.err.push(String(e)); $('load').textContent = 'load failed: ' + e; }

@@ -29,7 +29,7 @@
   KK.load(); root.KKeys = KK;
   if (typeof navigator !== 'undefined' && navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then(m => { KK.layout = m; }).catch(() => {});   // the letters as they are on this keyboard (AZERTY and the like)
   const DZ = 0.18, st = { lx: 0, ly: 0, rx: 0, ry: 0, l: [0, 0], r: [0, 0], lt: 0, rt: 0, b: [], force: () => 0, dash: false, used: 0, connected: false }, handlers = {};
-  let prev = [], flips = [], lastSign = 0, dashUntil = 0, navCool = 0, sndTry = 0, navRootFn = null, focusEl = null;
+  let prev = [], flips = [], lastSign = 0, dashUntil = 0, navCool = 0, sndTry = 0, navRootFn = null, focusEl = null; const held = new Set();
   const dz = v => { const a = Math.abs(v); return a < DZ ? 0 : Math.sign(v) * Math.min(1, (a - DZ) / (1 - DZ)); };
   // a stick as a vector [right, forward], 0 to 1: a round dead zone, full at 0.9, and a direction within 6 degrees of an axis counts as the axis, since no thumb points exactly up
   const SNAP = 6 * Math.PI / 180, stick = (x, y) => { const m = Math.hypot(x, y); if (m < DZ) return [0, 0]; const k = Math.min(1, (m - DZ) / (0.9 - DZ)), ax = Math.abs(x), ay = Math.abs(y), a = Math.atan2(Math.min(ax, ay), Math.max(ax, ay)), b = a < SNAP ? 0 : (a - SNAP) * (Math.PI / 4) / (Math.PI / 4 - SNAP), q = [Math.sin(b) * k, Math.cos(b) * k]; return [Math.sign(x) * (ax < ay ? q[0] : q[1]), -Math.sign(y) * (ax < ay ? q[1] : q[0])]; };
@@ -60,6 +60,7 @@
     const a = p.axes, bt = p.buttons.map(x => (typeof x === 'object' ? x.pressed : x === 1)), val = i => (p.buttons[i] ? p.buttons[i].value || (p.buttons[i].pressed ? 1 : 0) : 0);
     st.lx = dz(a[0] || 0); st.ly = dz(a[1] || 0); st.rx = dz(a[2] || 0); st.ry = dz(a[3] || 0); st.l = stick(a[0] || 0, a[1] || 0); st.r = stick(a[2] || 0, a[3] || 0); st.lt = val(6); st.rt = val(7); st.b = bt;
     const edge = i => bt[i] && !prev[i]; let any = false;
+    for (const i of [0, 1]) if (!bt[i]) held.delete(i); else if (navRootFn && navRootFn()) held.add(i);   // A and B pressed in a menu do nothing in the stage until they are let go: B closes the pause menu and is the U-turn too
     if (KK.cap) { const i = bt.findIndex((x, i) => edge(i)); st.dash = st.flip = false; if (i >= 0 && KK.cap.i >= 2) KK.end(i); prev = bt; return; }   // the next button is the new one
     for (let i = 0; i < bt.length; i++) if (edge(i)) any = true;
     if (any || Math.max(Math.abs(st.lx), Math.abs(st.ly), Math.abs(st.rx), Math.abs(st.ry)) > 0.35) { st.used = now; touchUsed(); }
@@ -67,7 +68,7 @@
     // dash gesture: the sticks go up and down in turns, one up while the other is down (the console games' dash). Both sticks moving together do not count: up, down is a brake
     { const d = st.ry - st.ly, sg = Math.abs(d) > 1 ? Math.sign(d) : 0; if (sg && lastSign && sg !== lastSign) flips.push(now); if (sg) lastSign = sg; }
     flips = flips.filter(t => now - t < 600); if (flips.length >= 2) dashUntil = now + 450;
-    const force = a => Math.max(...KK.map[a].slice(2).map(i => (i === null ? 0 : val(i)))), hit = a => KK.map[a].slice(2).some(i => i !== null && edge(i));
+    const force = a => Math.max(...KK.map[a].slice(2).map(i => (i === null || held.has(i) ? 0 : val(i)))), hit = a => KK.map[a].slice(2).some(i => i !== null && edge(i));
     st.force = force; st.dash = now < dashUntil || force('dash') > 0.4; st.flip = force('turn') > 0.45 || (bt[10] && bt[11] && !KK.of(10, true) && !KK.of(11, true));
     for (const a of ['stop', 'pause', 'again', 'sound']) if (a === 'pause' ? KK.map[a].slice(2).some(i => i !== null && i !== 9 && edge(i)) : hit(a)) fire(a); if (edge(9) && (KK.of(9, true) === 'pause' || !KK.of(9, true))) fire('start');
     if (edge(1)) fire('back');
@@ -101,7 +102,7 @@
     addEventListener('contextmenu', e => { if (performance.now() - (KK.noMenu || -9999) < 800) eat(e); }, true);
     addEventListener('keydown', e => {
       const r = navRootFn && navRootFn(); if (!r || typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const d = NAV[e.code], a = document.activeElement;
-      if (d) { e.preventDefault(); move(...d); } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { if (!focusEl && a && a !== document.body && a.matches(':focus-visible')) return; e.preventDefault(); if (!e.repeat) press(); }
+      if (d) { e.preventDefault(); move(...d); } else if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { if (!focusEl && a && a !== document.body && a.matches(':focus-visible')) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) press(); }   // the stage does not see it: Space on Continue would dash
       else if (e.code === 'Backspace' || (e.code === 'Escape' && !root.KPad.ownEsc)) { e.preventDefault(); fire('menuback'); } else if (e.code === 'PageUp') fire('lb'); else if (e.code === 'PageDown') fire('rb');
     });
     addEventListener('keyup', e => { if (e.code === 'Space' && focusEl && navRootFn && navRootFn() && !typing(e)) e.preventDefault(); });
