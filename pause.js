@@ -11,7 +11,7 @@ const PM = (() => {
     ['Controls', [['keys', 'Keys and Buttons', 'Keyboard, mouse, and gamepad'], ['rumble', 'Rumble', 'Gamepad'], ['kbsmooth', 'Smooth keyboard steering'], ['keeptouch', 'Always show touch buttons']]],
     ['Sound', [['sound', 'Sound'], ['music', 'Music'], ['sfx', 'Sound effects'], ['quiet', 'Repeating object sounds', '', true]]],
     ['Extras', [['gatepass', 'Open first gateway', 'Space Colony'], ['pachud', 'Dots left', 'Pac-Man'], ['combo3', 'Combo for any three tricks', 'Kuma'], ['safe', 'No harm', 'Pac-Man ghosts and Galaga bullets']]],
-    ['Debug', [['warpbtn', 'Warp button', 'To test Royal Warp']].concat(window.KNOGAME ? [] : [['viewer', 'Viewer', 'Every model and stage, in a new tab']])],
+    ...(window.KNOGAME ? [] : [['Debug', [['viewer', 'Viewer', 'Every model and stage, in a new tab']]]]),
   ];
   const HELP = ['Mouse or touch: drag on the left side to roll', 'Royal Look and Prince Look: hold it, then steer or move the mouse. The wheel, dash, and U-turn zoom', 'Gamepad: the two sticks are the two sides of the ball, flick both up and down to dash, press both sticks in to turn around'];
   const ACTS = [['up', 'Roll forward'], ['down', 'Roll back'], ['left', 'Steer left'], ['right', 'Steer right'], ['dash', 'Dash'], ['turn', 'U-turn'], ['look', 'Royal Look'], ['eyes', 'Prince Look'], ['stop', 'Stop rolling'], ['pause', 'Pause'], ['again', 'Restart'], ['sound', 'Sound on or off']];   // KKeys in pad.js

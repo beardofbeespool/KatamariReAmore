@@ -93,7 +93,7 @@ const loadImage = KD.img, loadModelTex = KD.tex || KD.img;
 // Back-face culling (A8): the engine enables GL_CULL_FACE with glFrontFace(GL_CW) (FUN_0000dd90) and the model data agrees: the signed volume of every closed object is negative, i.e. faces are clockwise seen from outside in data axes. The port mirrors x in the projection, so on screen the front faces turn counter-clockwise: default GL front face
 // Clock. Classic (the original): the white digit is the whole minutes left, 03 for the first minute of 3, and the hand sweeps slowly from 12 o'clock to the start of the red wedge (295.2 degrees on GiTIMER.png, 0.82 of a turn) over all but the last minute, then the face turns into the red circle and the hand makes one turn a minute. Amore and Easy (like Beautiful Katamari): the digit is the minutes left minus one, and the hand makes one turn every minute.
 const CLOCK_WEDGE = 295.2 / 360;
-function clockDigit(left, bk) { return left <= 60 ? Math.ceil(left) : Math.ceil(left / 60) - (bk ? 1 : 0); }   // the white digit: seconds in the last minute, else minutes
+function clockDigit(left, bk, el) { return left <= 60 ? Math.ceil(left) : Math.ceil(left / 60) - (bk && el !== 0 ? 1 : 0); }   // the white digit: seconds in the last minute, else minutes. Until the clock starts it shows all of them
 function clockTurn(el, left, T, bk) { return bk ? (el % 60) / 60 : left <= 60 ? (60 - left) / 60 : Math.min(1, el / Math.max(1, T - 60)) * CLOCK_WEDGE; }   // the hand, in turns from 12 o'clock
 const VIEWWIDE = new URLSearchParams(location.search).get('view') === 'wide' || !!OPT.wide;   // keeps the 3:2 vertical view angle (33 degrees) on wider windows (not the original)
 const CAMSIDE = new URLSearchParams(location.search).get('camside') || '1';   // '2' brings back the two-sided camera ray
@@ -196,8 +196,9 @@ let activeCatch = null, paused = false, talk = false;
 // The prince's two animations, from the binary (0x26eb4 for the one at the ball, 0x33a88 for the portrait in the corner), in 1/4096 of a pose per frame.
 // At the ball: walking 1024 (a pose every 4 frames), dash 2048, braking or spinning up a dash 4096; with no input he walks on while the ball still rolls and stands straight when it stops; straight during the quick turn.
 // Portrait: walk 2048, idle 1024, dash, spin or brake 4096. A new state starts at its first picture. The video of the original agrees (John's Room time attack: a walk picture every 2 to 3 video frames).
-function princeAnim(input, over) {   // over: the run has ended. He stands, as in the Pac-Man and Kuma videos; in Galaga he goes on walking (hoL553PoUCA)
-  if (over && !(MODE === 'extra' && EXG === 3)) { if (ouji.hs !== 1) { ouji.hs = 1; ouji.ht = ouji.hf = 0; } ouji.pat = 0; ouji.ht += 1024; ouji.hf = (ouji.hf + (ouji.ht >> 12)) % 4; ouji.ht &= 4095; return; } if (over) input = true;
+let hudN = 0;   // steps for the pictures in the corners: they go on while the King speaks before and after a run, when the game's own count stands (John's Room video it-HudKBopc at 12 and 137 s)
+function princeAnim(input, over) {   // over: the run has ended, or 'king': the King speaks. He stands, as in the Pac-Man and Kuma videos; in Galaga he goes on walking (hoL553PoUCA)
+  if (over === 'king' || over && !(MODE === 'extra' && EXG === 3)) { if (ouji.hs !== 1) { ouji.hs = 1; ouji.ht = ouji.hf = 0; } ouji.pat = 0; ouji.ht += 1024; ouji.hf = (ouji.hf + (ouji.ht >> 12)) % 4; ouji.ht &= 4095; return; } if (over) input = true;
   const stop = S.speed < 0.05, hop = S.flipT > 0, hard = S.brake || S.wheelSpin; let sp = hop ? 0 : S.dash ? 2048 : 1024;
   if (hop || (!input && !S.dash && stop)) { ouji.pat = 0; sp = 0; } if (hard) sp = 4096;
   ouji.t += sp; if (ouji.t >= 4096) { ouji.pat = (ouji.pat + (ouji.t >> 12)) % 4; ouji.t &= 4095; }
@@ -712,6 +713,14 @@ function galBanner(W, H) {
 const uiScale = (w, h) => Math.max(1, Math.min(2.4, Math.min(w, h) / 700));
 function syncUiScale() { if (!document.documentElement || !document.documentElement.style || !window.innerWidth) return; const w = window.innerWidth, h = window.innerHeight, us = uiScale(w, h), r = document.documentElement.style; r.setProperty('--us', us.toFixed(3)); r.setProperty('--gs', Math.round(us * Math.max(120, Math.min(190, Math.min(w, h) / us * 0.3))) + 'px'); }
 if (window.addEventListener) window.addEventListener('resize', syncUiScale); syncUiScale();
+// The shocked picture has no diving gear. The goggles and the snorkel come from the first scuba head, on the player's device: everything blue in it, turned a little to sit on this face. Without the mouthpiece, which would hide his open mouth
+let gearPic = null;
+function shockGear() {
+  if (gearPic) return gearPic; const N = 70, a = document.createElement('canvas'); a.width = a.height = N; const x = a.getContext('2d', { willReadFrequently: true }); x.drawImage(UI.OUJI2, 2, 2, N, N, 0, 0, N, N); const im = x.getImageData(0, 0, N, N), d = im.data;
+  for (let i = 0; i < N * N; i++) { const X = i % N, Y = i / N | 0; if (!(d[i * 4 + 2] - d[i * 4] > 25 && d[i * 4 + 2] >= d[i * 4 + 1] && d[i * 4 + 3] > 128) || (Y > 31 && X < GEAR.mouth)) d[i * 4 + 3] = 0; } x.putImageData(im, 0, 0);
+  const c = document.createElement('canvas'), K = 3; c.width = 120 * K; c.height = 160 * K; const y = c.getContext('2d'); y.scale(K, K); y.translate(GEAR.x, GEAR.y); y.rotate(GEAR.a); y.drawImage(a, -GEAR.cx, -GEAR.cy); return gearPic = c;
+}
+const GEAR = { cx: 43.5, cy: 24.6, x: 69.8, y: 35, a: 0.05, mouth: 50 };   // the point between the eyes in the scuba head and in the shocked picture, the turn, and where the tube is cut
 function drawHud() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2) * (window.KSOFT2D ? 0.75 : 1); drawHud0(dpr); hx.setTransform(dpr, 0, 0, dpr, 0, 0);   // the popups after this draw in plain pixels
 }
@@ -724,7 +733,7 @@ function drawHud0(dpr) {
   const gs = Math.max(120, Math.min(190, Math.min(W, H) * 0.3));
   // size gauge (FUN_00031568): the green back gear (GiSIZEB) and the rainbow front gear (GiSIZEF) are both scaled from the screen corner by s = 0.3 + 0.7 * min(1.5, (diameter - start) / (goal - start)), and pulse against each other:
   // back * (1 + 0.05 sin a), front * (1 - 0.05 sin a), where a steps by 45 degrees every 3 frames (24 frame cycle). Which of the two takes the plus sign is a guess (the back one is drawn first); gs is the full size
-  const prog = MODE === 'exact' ? 0 : Math.min(1.5, (S.diam - S.startDiam) / Math.max(S.goal - S.startDiam, 1e-6)), gsc = 0.3 + 0.7 * prog, pul = 0.05 * Math.sin(Math.PI / 4 * (Math.floor(S.frame / 3) + 1));
+  const prog = MODE === 'exact' ? 0 : Math.min(1.5, (S.diam - S.startDiam) / Math.max(S.goal - S.startDiam, 1e-6)), gsc = 0.3 + 0.7 * prog, pul = 0.05 * Math.sin(Math.PI / 4 * (Math.floor(hudN / 3) + 1));
   hx.save(); hx.globalAlpha = 0.78;   // the gauge is a little see-through and sits behind the other HUD text
   if (UI.SIZEB && MODE !== 'exact') { const w = gs * gsc * (1 + pul); hx.drawImage(UI.SIZEB, 0, 0, w, w); }
   if (UI.SIZEF && MODE !== 'exact') { const w = gs * gsc * (1 - pul); hx.drawImage(UI.SIZEF, 0, 0, w, w); }
@@ -740,11 +749,9 @@ function drawHud0(dpr) {
   const showTimer = MODE !== 'exact' && MODE !== 'eternal' && !(MODE === 'extra' && EXG === 3);   // no clock in Exact Size and Eternal
   if (face && showTimer) hx.drawImage(face, tx, ty, ts, ts);
   if (showTimer && UI.HAND) { const a = clockTurn(el, left, S.timeLimit, OPT.bkclock) * Math.PI * 2, k = ts / 128; hx.save(); hx.translate(tx + ts / 2, ty + ts / 2); hx.rotate(a); hx.drawImage(UI.HAND, 0, 0, 24, 76, -12 * k, -63 * k, 24 * k, 76 * k); hx.restore(); }   // GiHAND is the clock's needle, at the size of the face, turned about its round end (checked against the Big City and City Square videos)
-  if (showTimer) { const n = clockDigit(left, OPT.bkclock), str = String(Math.min(99, n)).padStart(2, '0'), sh = lastMin ? 'NUMO' : 'NUMW', nh2 = ts * 0.46;
+  if (showTimer) { const n = clockDigit(left, OPT.bkclock, el), str = String(Math.min(99, n)).padStart(2, '0'), sh = lastMin ? 'NUMO' : 'NUMW', nh2 = ts * 0.46;
     hx.save(); hx.globalAlpha = 0; const w = drawNum(str, 0, 0, nh2, sh); hx.restore();
     stamp('time', str + sh, tx - w - 16, ty + ts * 0.08 - 8, w + 16, nh2 + 16, () => { hx.shadowColor = '#0008'; hx.shadowBlur = 3; drawNum(str, 8, 8, nh2, sh); }); }
-  // dash meter (placeholder look)
-  if (S.dashCool > 0 || S.dashT > 0) { const f = S.dashCool > 0 ? 1 - S.dashCool / 240 : 1 - S.dashT / 240; hx.fillStyle = '#0006'; hx.fillRect(tx, ty + ts + 4, ts, 5); hx.fillStyle = S.dashCool > 0 ? '#888' : '#ffd24a'; hx.fillRect(tx, ty + ts + 4, ts * f, 5); }
   // last thing picked up: round tag with the object drawn in it and its name under it (the object is drawn in the 3D picture, drawPick)
   if (lastPick && UI.MONO) {
     const { L, ms, mx, my, r } = monoAt(W, H);
@@ -760,7 +767,7 @@ function drawHud0(dpr) {
     // the whole 60 x 80 cell of the sheet (table 0x8785c: x 1 + 61 col, y 0, 82, 163), so the frames sit on each other like in the original
     const rw = ph * 96 / 152, uk = rw / 96, ux = W - rw - es * 0.04 - 22 * uk, uy = H - ph - es * 0.02 - 12 * uk, fc = fr & 3, fw = fr >> 2;
     const shock = lost && !OPT.classic && UI.OUJI2;   // a failed run: the shocked picture. The original has it beside the crying ones (table 0x879b8) and never shows it, so Classic does not either
-    if (shock) hx.drawImage(UI.OUJI2, 2, 350, 120, 160, ux, uy, 120 * uk, 160 * uk);
+    if (shock) { hx.drawImage(UI.OUJI2, 2, 350, 120, 160, ux, uy, 120 * uk, 160 * uk); if (S.hitWater) hx.drawImage(shockGear(), ux, uy, 120 * uk, 160 * uk); }
     else hx.drawImage(S.dashCool > 0 && UI.OUJINS ? UI.OUJINS : UI.OUJI, 2 + 122 * fc, [0, 164, 326][fw], 120, 160, ux, uy, 120 * uk, 160 * uk);
     if (!shock && S.dashCool > 0 && UI.OUJIPUFF && !OFF('puff')) {   // while the dash is forbidden the tired prince breathes out a puff with a tired face (picture by Nonny): it drifts up and left from his head, grows and fades, once every 1.2 s
       // each puff leaves the head in a new random direction, kept on the upper half so it stays on the screen and off his face
@@ -1033,11 +1040,11 @@ function frame(now) {
   const inp = MODE === 'extra' && EXG === 3 && GAL ? galRead() : readInput();
   let n = 0;
   while (acc >= stepDt && n < 5) {
-    prevPos = S.pos.slice(); prevYaw = S.yaw; camMark(); still = true;
+    prevPos = S.pos.slice(); prevYaw = S.yaw; camMark(); still = true; hudN++;
     const over = S.won || lost;
     if (over) { if (S.won) camStep(); princeAnim(false, true); }   // the pull-back of the camera and the prince go on, nothing else
     if (kin && liveN > 0 && !over) { liveN--; KSim.step(S, { fwd: 0, turn: 0 }); KSim.pathReset(S); S.frame = 0; S.events.length = 0; }
-    if (kin) { acc -= stepDt; n++; continue; }   // the King is speaking inside the stage: nothing else moves
+    if (kin && !over) princeAnim(false, 'king'); if (kin) { acc -= stepDt; n++; continue; }   // the King is speaking inside the stage: nothing else moves
     liveN = 0;
     if (warp && warp.ph === 1) { acc -= stepDt; n++; continue; }   // Royal Warp: the world stands still while the screen is dark
     if (over && !(MODE === 'extra' && EXG === 2 && (overN = (overN || 0) + 1) <= 90)) { acc -= stepDt; n++; G.frames++; continue; }   // the stage is over (time up, goal cleared, caught): the sim and the timer stop at once. Kuma keeps 3 s of zero-input rolling so the ball slows and settles after the statue
@@ -1086,7 +1093,7 @@ function warm() {
     ballR = [1, 0, 0, 0, 1, 0, 0, 0, 1]; drawCore(S.pos); if (!ripQ) ripQ = makeRippleQuad(); if (ripQ.tex) flatDraw(2, 0, 0, 1, 1, 0, [0, 0, 0, 1], ripQ.tex);
     const o = S.objs.find(o => og.mods[S.info[o.n].model]); if (o) lastPick = { label: S.info[o.n].label || o.n, info: S.info[o.n], o: null, t: 0 }; echo.want = true; echoDraw(canvas.width, canvas.height); echo.on = false; if (o) drawPick(canvas.width, canvas.height, 0);
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));   // waits until all of it is done
-    G.ready = true; drawHud(); for (const f of ['15px Helvetica, Arial, system-ui, sans-serif', '13px KRound, "Arial Rounded MT Bold", system-ui, sans-serif', 'bold 20px sans-serif']) { hx.font = f; hx.fillStyle = '#fff'; hx.fillText(lastPick ? lastPick.label : 'A', 4, 20); } for (const k in UI) hx.drawImage(UI[k], 0, 0, 4, 4); hx.clearRect(0, 0, hudc.width, hudc.height); for (const k in stamps) stamps[k].key = '';
+    G.ready = true; drawHud(); if (UI.OUJI2) shockGear(); for (const f of ['15px Helvetica, Arial, system-ui, sans-serif', '13px KRound, "Arial Rounded MT Bold", system-ui, sans-serif', 'bold 20px sans-serif']) { hx.font = f; hx.fillStyle = '#fff'; hx.fillText(lastPick ? lastPick.label : 'A', 4, 20); } for (const k in UI) hx.drawImage(UI[k], 0, 0, 4, 4); hx.clearRect(0, 0, hudc.width, hudc.height); for (const k in stamps) stamps[k].key = '';
   } catch (e) { G.err.push('warm ' + e.message); } G.ready = g; lastPick = pick;
 }
 // The sounds of this stage are unpacked before they are needed, one after the other: the first pickup is heard at once. Then what the end of the run shows and plays
@@ -1126,12 +1133,6 @@ function reportText() {
 $('bStop').style.display = MODE === 'exact' || MODE === 'eternal' ? 'block' : 'none'; $('bStop').textContent = tr(MODE === 'exact' ? 'Stop with This Size' : 'Stop Rolling');   // a visible way to end Exact Size and Eternal, under the size gauge; it asks the same question as the pause menu
 // the on screen Stop button asks on its own card.
 const YESNO = { en: ['Are you sure?', 'Yes', 'No'], fr: ['Êtes-vous sûr ?', 'Oui', 'Non'], de: ['Bist du sicher?', 'Ja', 'Nein'], it: ['Sei sicuro?', 'Sì', 'No'], es: ['¿Seguro?', 'Sí', 'No'], ja: ['よろしいですか？', 'はい', 'いいえ'] };
-// a test button for the Royal Warp: drops the ball below the map. Pause menu switch (Warp button) or ?testwarp=1. Remove before the final release
-function syncWarpBtn() {
-  if (!document.body) return; let b = $('bWarp'); const on = !!OPT.warpbtn || !!qs.get('testwarp');
-  if (on && !b) { b = document.createElement('button'); b.id = 'bWarp'; b.textContent = tr('Warp (test)'); b.style.cssText = 'position:fixed;left:10px;top:50%;z-index:4;background:#ffd24a;color:#222;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-size:14px'; b.onclick = () => { b.blur(); if (S && S.recover && !paused && !warp && !S.won && !lost) S.pos[1] = -S.recover[0] - 1; }; document.body.appendChild(b); }
-  if (b) b.style.display = on ? 'block' : 'none';
-}
 // the pause menu is in pause.js
 function helpText() {   // which keys do what, as they are set now
   const n = a => KKeys.map[a].slice(0, 2).filter(x => x).map(KKeys.name).join(' / '), t = tr, one = i => ['up', 'left', 'down', 'right'].map(a => KKeys.map[a][i]), roll = [0, 1].filter(i => one(i).every(x => x)).map(i => one(i).map(KKeys.name).join(' ')).join(' / ');
@@ -1141,7 +1142,7 @@ function helpText() {   // which keys do what, as they are set now
 helpText();
 let helpT = 0; try { if (localStorage.getItem('kl_helped')) $('help').style.display = 'none'; } catch (e) { }   // the keys are shown until the ball has rolled for 8 s once on this device; after that they are in the pause menu, under Controls
 function helpStep(dt) { if (helpT < 0 || !S || S.speed < 0.2 * S.diam / 10) return; helpT += dt; if (helpT > 8) { helpT = -1; $('help').style.display = 'none'; try { localStorage.setItem('kl_helped', '1'); } catch (e) { } } }
-function applyOptSim() { syncWarpBtn(); if (document.body) document.body.classList.toggle('keeptouch', !!OPT.keeptouch); if (!S) return; S.climbLock = !!OPT.climb; S.climbFast = !!OPT.climbfast; S.convMul = OPT.convfast ? 4 : 1; S.dashRefill = !!OPT.refill; S.dashInf = !!OPT.dashinf; S.noCrumble = !!OPT.nocrumble; S.soft = presetNow() !== 'classic'; S.gatePass = !!OPT.gatepass; }
+function applyOptSim() { if (document.body) document.body.classList.toggle('keeptouch', !!OPT.keeptouch); if (!S) return; S.climbLock = !!OPT.climb; S.climbFast = !!OPT.climbfast; S.convMul = OPT.convfast ? 4 : 1; S.dashRefill = !!OPT.refill; S.dashInf = !!OPT.dashinf; S.noCrumble = !!OPT.nocrumble; S.soft = presetNow() !== 'classic'; S.gatePass = !!OPT.gatepass; }
 
 
 // ---- achievements, mini-game items and the album (MonoHit.cppi) ----

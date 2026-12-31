@@ -15,6 +15,7 @@ void kdraw_quad_gray(KDraw *D, unsigned tex, const double src[4], const double d
 void kdraw_place(KDraw *D, double x, double y, double scale);                   /* after kdraw_2d: moves and scales everything that follows */
 void kdraw_clip(KDraw *D, int x, int y, int w, int h);                          /* pixels from the lower left; w 0 turns it off */
 void kdraw_clear(KDraw *D, int w, int h, double r, double g, double b);
+unsigned kdraw_gear(KDraw *D, KFiles *f);                                      /* the goggles and the snorkel for the shocked prince (shockGear in game.js) */
 unsigned kdraw_texture_mem(KDraw *D, const unsigned char *png, size_t len);
 unsigned kdraw_mask(KDraw *D, int w, int h);                                    /* an empty texture that holds only coverage, for text */
 void kdraw_mask_put(KDraw *D, unsigned tex, int x, int y, int w, int h, const unsigned char *px);

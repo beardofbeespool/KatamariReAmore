@@ -87,7 +87,7 @@ Each preset is a set of switches, and you can change any of them in Options in t
 |---|---|---|---|---|
 | Climb faster | The katamari climbs walls faster | on | off | on |
 | Climb straight up | No sliding sideways on a wall | on | on | on |
-| Dash refills | The dash meter fills up again when you stop dashing | on | off | on |
+| Dash refills | You get your breath back when you stop dashing | on | off | on |
 | Endless dash | The dash never runs out | off | off | on |
 | Nothing falls off | A crash knocks nothing off | off | off | on |
 | Objects sink in faster | Objects sink into the katamari four times faster | off | off | off |

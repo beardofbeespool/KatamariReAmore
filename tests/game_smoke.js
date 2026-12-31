@@ -19,7 +19,7 @@ if (worst > 1e-6) { console.log('FAIL rotation'); process.exit(1); }
 const calls = {};
 const glp = new Proxy({}, { get: (t, k) => { if (k in t) return t[k]; return (...a) => { calls[k] = (calls[k] || 0) + 1; if (/^get(Shader|Program)Parameter$/.test(k)) return true; if (/^(create|get)/.test(k) && !/Info/.test(k)) return {}; return undefined; }; } });
 const el = () => { const e = { style: {}, dataset: {}, textContent: '', clientWidth: 800, clientHeight: 600, width: 0, height: 0, firstElementChild: null, children: [],
-  getContext: () => new Proxy({ getTransform: () => ({ a: 1 }) }, { get: (tg, k) => (k in tg ? tg[k] : () => undefined), set: (tg, k, v) => { tg[k] = v; return true; } }), addEventListener() {}, setPointerCapture() {}, appendChild() {}, append() {}, replaceChildren() {}, set onclick(f) {} }; return e; };
+  getContext: () => new Proxy({ getTransform: () => ({ a: 1 }), getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (tg, k) => (k in tg ? tg[k] : () => undefined), set: (tg, k, v) => { tg[k] = v; return true; } }), addEventListener() {}, setPointerCapture() {}, appendChild() {}, append() {}, replaceChildren() {}, set onclick(f) {} }; return e; };
 const els = {}; const canvas = el(); canvas.getContext = () => glp;
 const doc = { getElementById: id => id === 'c' ? canvas : (els[id] = els[id] || (() => { const e = el(); e.firstElementChild = el(); return e; })()), createElement: () => { const e = el(); return e; }, addEventListener() {}, hidden: false };
 let raf = null; const listeners = {};
