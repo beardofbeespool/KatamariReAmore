@@ -718,14 +718,14 @@ function galBanner(W, H) {
 const uiScale = (w, h) => Math.max(1, Math.min(2.4, Math.min(w, h) / 700));
 function syncUiScale() { if (!document.documentElement || !document.documentElement.style || !window.innerWidth) return; const w = window.innerWidth, h = window.innerHeight, us = uiScale(w, h), r = document.documentElement.style; r.setProperty('--us', us.toFixed(3)); r.setProperty('--gs', Math.round(us * Math.max(120, Math.min(190, Math.min(w, h) / us * 0.3))) + 'px'); }
 if (window.addEventListener) window.addEventListener('resize', syncUiScale); syncUiScale();
-// The shocked picture has no diving gear. The goggles and the snorkel come from the first scuba head, on the player's device: everything blue in it, turned a little to sit on this face. Without the mouthpiece, which would hide his open mouth
+// The shocked picture has no diving gear. The goggles and the snorkel come from the first scuba head, on the player's device: everything blue in it and the mouthpiece, turned a little to sit on this face. Two rows of skin under the mouthpiece cover the end of his open mouth
 let gearPic = null;
 function shockGear() {
   if (gearPic) return gearPic; const N = 70, a = document.createElement('canvas'); a.width = a.height = N; const x = a.getContext('2d', { willReadFrequently: true }); x.drawImage(UI.OUJI2, 2, 2, N, N, 0, 0, N, N); const im = x.getImageData(0, 0, N, N), d = im.data;
-  for (let i = 0; i < N * N; i++) { const X = i % N, Y = i / N | 0; if (!(d[i * 4 + 2] - d[i * 4] > 25 && d[i * 4 + 2] >= d[i * 4 + 1] && d[i * 4 + 3] > 128) || (Y > 31 && X < GEAR.mouth)) d[i * 4 + 3] = 0; } x.putImageData(im, 0, 0);
+  for (let i = 0; i < N * N; i++) { const X = i % N, Y = i / N | 0, k = i * 4, at = X > 38 && X < 58; if (at && X < 48 && X > 39 && (Y === 41 || Y === 42)) { d[k] = 242; d[k + 1] = 208; d[k + 2] = 166; d[k + 3] = 255; } else if (!(d[k + 3] > 128 && ((d[k + 2] - d[k] > 25 && d[k + 2] >= d[k + 1]) || (at && Y > 31 && Y < 41 && d[k] < 200)))) d[k + 3] = 0; } x.putImageData(im, 0, 0);
   const c = document.createElement('canvas'), K = 3; c.width = 120 * K; c.height = 160 * K; const y = c.getContext('2d'); y.scale(K, K); y.translate(GEAR.x, GEAR.y); y.rotate(GEAR.a); y.drawImage(a, -GEAR.cx, -GEAR.cy); return gearPic = c;
 }
-const GEAR = { cx: 43.5, cy: 24.6, x: 69.8, y: 35, a: 0.05, mouth: 50 };   // the point between the eyes in the scuba head and in the shocked picture, the turn, and where the tube is cut
+const GEAR = { cx: 43.5, cy: 24.6, x: 69.8, y: 35, a: 0.05 };   // the point between the eyes in the scuba head and in the shocked picture, and the turn
 function drawHud() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2) * (window.KSOFT2D ? 0.75 : 1); drawHud0(dpr); hx.setTransform(dpr, 0, 0, dpr, 0, 0);   // the popups after this draw in plain pixels
 }

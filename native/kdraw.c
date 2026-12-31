@@ -64,13 +64,13 @@ static GLuint texPixels(KDraw *D, const unsigned char *px, int w, int h) {
   D->gl.GenTextures(1, &t); D->gl.BindTexture(GL_TEXTURE_2D, t); D->gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px); if (pot) D->gl.GenerateMipmap(GL_TEXTURE_2D);
   D->gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, pot ? GL_REPEAT : GL_CLAMP_TO_EDGE); D->gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, pot ? GL_REPEAT : GL_CLAMP_TO_EDGE); D->gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, pot ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR); D->gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); if (t < sizeof D->mip) D->mip[t] = (unsigned char)pot; return t;
 }
-/* Everything blue in the first scuba head, without the mouthpiece, turned a little to sit on the shocked face: 120 x 160, twice as fine */
+/* Everything blue in the first scuba head and the mouthpiece, with two rows of skin under it for the end of the open mouth (shockGear in game.js), turned a little to sit on the shocked face: 120 x 160, twice as fine */
 unsigned kdraw_gear(KDraw *D, KFiles *f) {
-  enum { N = 70, W = 240, H = 320 }; size_t n; int w, h, x, y, i, j, k; unsigned char *b = kfiles_read(f, "ui/GAMEDT2x/GiOUJI2.png", &n), *px = b ? kpng_decode(b, n, &w, &h) : NULL, *o; GLuint t; const double c = cos(0.05), s = sin(0.05); free(b); if (!px) return 0;
+  enum { N = 70, W = 240, H = 320 }; static const unsigned char SKIN[4] = { 242, 208, 166, 255 }; size_t n; int w, h, x, y, i, j, k; unsigned char *b = kfiles_read(f, "ui/GAMEDT2x/GiOUJI2.png", &n), *px = b ? kpng_decode(b, n, &w, &h) : NULL, *o; GLuint t; const double c = cos(0.05), s = sin(0.05); free(b); if (!px) return 0;
   o = w >= N + 2 && h >= N + 2 ? calloc(W * H, 4) : NULL; if (!o) { free(px); return 0; }
   for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
     double u = (x + 0.5) / 2 - 69.8, v = (y + 0.5) / 2 - 35, sx = u * c + v * s + 43.5 - 0.5, sy = -u * s + v * c + 24.6 - 0.5, q[3] = { 0, 0, 0 }, a = 0; int x0 = (int)floor(sx), y0 = (int)floor(sy);
-    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { int X = x0 + i, Y = y0 + j; const unsigned char *p; double g; if (X < 0 || Y < 0 || X >= N || Y >= N || (Y > 31 && X < 50)) continue; p = px + ((Y + 2) * w + X + 2) * 4; if (p[2] - p[0] <= 25 || p[2] < p[1] || p[3] <= 128) continue; g = (i ? sx - x0 : 1 - sx + x0) * (j ? sy - y0 : 1 - sy + y0) * p[3] / 255; a += g; for (k = 0; k < 3; k++) q[k] += p[k] * g; }
+    for (j = 0; j < 2; j++) for (i = 0; i < 2; i++) { int X = x0 + i, Y = y0 + j; const unsigned char *p; double g; if (X < 0 || Y < 0 || X >= N || Y >= N) continue; p = px + ((Y + 2) * w + X + 2) * 4; if (X > 39 && X < 48 && (Y == 41 || Y == 42)) p = SKIN; else if (p[3] <= 128 || !((p[2] - p[0] > 25 && p[2] >= p[1]) || (X > 38 && X < 58 && Y > 31 && Y < 41 && p[0] < 200))) continue; g = (i ? sx - x0 : 1 - sx + x0) * (j ? sy - y0 : 1 - sy + y0) * p[3] / 255; a += g; for (k = 0; k < 3; k++) q[k] += p[k] * g; }
     if (a > 0) { for (k = 0; k < 3; k++) o[(y * W + x) * 4 + k] = (unsigned char)(q[k] / a + 0.5); o[(y * W + x) * 4 + 3] = (unsigned char)(fmin(1, a) * 255 + 0.5); } }
   free(px); t = texPixels(D, o, W, H); free(o); return t;
 }

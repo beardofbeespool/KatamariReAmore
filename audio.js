@@ -2,16 +2,18 @@
 // The context can only start after a tap or key press, so everything waits for the first gesture.
 (function (root) {
   const BASE = 'audio/';
+  // inside play.html the context belongs to that page and goes on from page to page: once a tap has allowed sound it stays allowed. Each page hangs its own nodes on it and takes them off when it goes
+  const SHELL = (() => { try { return root.parent && root.parent !== root && root.parent.KShell ? root.parent : null; } catch (e) { return null; } })(), HOST = SHELL || root;
   let ctx = null, master = null, bgmGain = null, seGain = null, muted = false, started = false, bgmNodes = [], bgmTg = null, wantBgm = null;
   const buf = new Map(), pending = new Map(); let bgmCall = 0;
   try { muted = localStorage.getItem('kmute') === '1'; } catch (e) { }
   const vol = { music: 10, sfx: 10 }; try { const v = JSON.parse(localStorage.getItem('kam_vol')) || {}; for (const k in vol) if (v[k] >= 0 && v[k] <= 10) vol[k] = Math.round(v[k]); } catch (e) { }
   function ensure() {
     if (ctx) return ctx;
-    const AC = root.AudioContext || root.webkitAudioContext; if (!AC) return null;
+    const AC = HOST.AudioContext || HOST.webkitAudioContext; if (!AC) return null;
     // iOS 17+: Web Audio is 'ambient' by default and the ring/silent switch mutes it. 'playback' ignores the switch, like a video does: the player taps Start to opt in, the sound setting still mutes). Older browsers have no audioSession and skip this
-    try { if (root.navigator && root.navigator.audioSession) root.navigator.audioSession.type = 'playback'; } catch (e) { }
-    ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+    try { if (HOST.navigator && HOST.navigator.audioSession) HOST.navigator.audioSession.type = 'playback'; } catch (e) { }
+    if (SHELL) { const K = SHELL.KShell; if (!K.ctx || K.ctx.state === 'closed') K.ctx = new AC(); ctx = K.ctx; } else ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
     bgmGain = ctx.createGain(); bgmGain.gain.value = BGMV(); bgmGain.connect(master); seGain = ctx.createGain(); seGain.gain.value = 0.9 * vol.sfx / 10; seGain.connect(master);
     // where the browser lets a page play at once (the page before it was tapped), the music does not wait for the next key or tap
     ctx.onstatechange = () => settle(); setTimeout(settle, 0); return ctx;
@@ -31,7 +33,7 @@
   const PLAIN = new Set(['BGM_ST04', 'BGM_ST17', 'KD_BGM_00', 'KD_BGM_01', 'KD_BGM_05', 'KD_BGM_06']);   // music in one piece; the rest is an intro (_A) and a loop (_B)
   // The long menu tracks (3 and 4.5 minutes) are streamed: decoding a whole one took seconds on every page before its first note. Not for imported data (CAF), and if the browser refuses the element, the old way
   const LONG = new Set(['KD_BGM_01', 'KD_BGM_05']), els = new Map();
-  function streamOf(stem) { const D = root.KData; if (!LONG.has(stem) || typeof Audio === 'undefined' || els.get(stem) === null || (D && D.imported)) return null; let e = els.get(stem); if (!e) { const el = new Audio(BASE + stem + '.m4a'); el.loop = true; el.preload = 'auto'; try { e = { el, node: ctx.createMediaElementSource(el) }; } catch (x) { els.set(stem, null); return null; } els.set(stem, e); } return e; }
+  function streamOf(stem) { const D = root.KData; if (!LONG.has(stem) || typeof Audio === 'undefined' || SHELL || els.get(stem) === null || (D && D.imported)) return null; let e = els.get(stem); if (!e) { const el = new Audio(BASE + stem + '.m4a'); el.loop = true; el.preload = 'auto'; try { e = { el, node: ctx.createMediaElementSource(el) }; } catch (x) { els.set(stem, null); return null; } els.set(stem, e); } return e; }
   // The unpacking runs in two workers, one for the music and one for the sounds, so a sound never waits for a long track. Without workers it is done here
   let cafP = null; const men = [], jobs = new Map(); let jobN = 0;
   function cafLib() { return root.KImp_caf ? Promise.resolve() : cafP || (cafP = new Promise((ok, no) => { const s = root.document.createElement('script'); s.src = 'imp/audio_caf.js?v=2'; s.onload = ok; s.onerror = no; root.document.head.appendChild(s); })); }
@@ -112,7 +114,10 @@
   function setMuted(m) { muted = !!m; try { localStorage.setItem('kmute', muted ? '1' : '0'); } catch (e) { } if (master) master.gain.value = muted ? 0 : 1; }
   for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchstart', 'touchend', 'click', 'mousedown']) root.addEventListener(ev, start, { passive: true });
   // leaving the page (a stage starts with location.href): stop the music and suspend the context at once, so the menu music cannot go on under the stage on iOS Safari, which keeps the old page alive for a moment or in its back-forward cache. Coming back restarts what was wanted
-  root.addEventListener('pagehide', () => { for (const n of bgmNodes) { try { n.stop(); } catch (e) { } } bgmNodes = []; try { if (ctx && ctx.state !== 'closed') ctx.close(); } catch (e) { } started = false; buf.clear(); pending.clear();
+  root.addEventListener('pagehide', () => { for (const n of bgmNodes) { try { n.stop(); } catch (e) { } } bgmNodes = [];
+    if (SHELL) { if (ctx) { ctx.onstatechange = null; for (const e of live) { try { e.s.stop(); } catch (x) { } } live.clear(); try { if (talkSrc) talkSrc.stop(); } catch (e) { } try { master.disconnect(); } catch (e) { } } ctx = null; }
+    else try { if (ctx && ctx.state !== 'closed') ctx.close(); } catch (e) { }
+    started = false; buf.clear(); pending.clear();
     // The browser keeps the last pages for the Back button (Firefox up to eight). A stage kept that way held all its pictures, models, and sounds, about 80 MB for each level played, so the game got slower from level to level. They are let go here, and a page that comes back loads again
     for (const c of root.document ? root.document.querySelectorAll('canvas') : []) if (c.kgl) { try { c.kgl.getExtension('WEBGL_lose_context').loseContext(); } catch (e) { } c.width = c.height = 1; } });
   root.addEventListener('pageshow', e => { if (e.persisted) root.location.reload(); });
@@ -121,5 +126,5 @@
     if (!ctx || ctx.state === 'closed') return;
     if (root.document.hidden) { for (const e of els.values()) if (e && !e.el.paused) { e.el.pause(); slept.add(e.el); } started = false; try { ctx.suspend(); } catch (e) { } }
     else { started = false; start(); } });
-  root.KSnd = { ready: async ns => { if (ensure()) for (const n of ns) await load(n); }, duck, setVol, vol: k => vol[k], bgm, talk, preBgm: ns => { if (ensure()) (async () => { for (const n of ns) { if (streamOf(n)) continue; if (PLAIN.has(n)) await load(n); else { await load(n + '_A'); await load(n + '_B'); } } })(); }, stopBgm, stopJingles, stopSe, se, start, setMuted, isMuted: () => muted, preload: names => { if (ensure()) names.forEach(load); } };
+  root.KSnd = { tap: () => master, ready: async ns => { if (ensure()) for (const n of ns) await load(n); }, duck, setVol, vol: k => vol[k], bgm, talk, preBgm: ns => { if (ensure()) (async () => { for (const n of ns) { if (streamOf(n)) continue; if (PLAIN.has(n)) await load(n); else { await load(n + '_A'); await load(n + '_B'); } } })(); }, stopBgm, stopJingles, stopSe, se, start, setMuted, isMuted: () => muted, preload: names => { if (ensure()) names.forEach(load); } };
 })(typeof window !== 'undefined' ? window : globalThis);

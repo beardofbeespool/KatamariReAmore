@@ -44,13 +44,13 @@
   // the page: puts the big pictures in place, those that are there; gives the names of the others
   async function use(only) {
     const D = root.KData, S = root.KPack && root.KPack.KStore; if (!D || !D.hires || !S) return []; await D.ready; const left = [];
-    await Promise.all(SHEETS.filter(n => !only || only.test(n)).map(async n => { let q = null; try { q = await S.get('hi/' + n); } catch (e) {} if (q && q.v === VERSION) D.hires(n, URL.createObjectURL(new Blob([q.buf], { type: q.type })), q.w, q.h); else left.push(n); }));
+    await Promise.all(SHEETS.filter(n => !only || only.test(n)).map(async n => { if (D.hiresOf(n)) return; let q = null; try { q = await S.get('hi/' + n); } catch (e) {} if (q && q.v === VERSION) D.hiresOf(n, q); else left.push(n); }));
     await D.cssFix(); return left;
   }
   // makes the ones that are missing, for the next time
   async function make(left) {
     const D = root.KData, S = root.KPack && root.KPack.KStore; if (!left.length || !D || !S || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return;
-    const w = new Worker('uprez.js?v=2'), next = () => new Promise((ok, no) => { w.onmessage = e => (e.data.error ? no(new Error(e.data.error)) : ok(e.data)); w.onerror = no; });
+    const w = new Worker('uprez.js?v=3'), next = () => new Promise((ok, no) => { w.onmessage = e => (e.data.error ? no(new Error(e.data.error)) : ok(e.data)); w.onerror = no; });
     try { for (const n of SHEETS) { if (!left.includes(n)) continue; let b; try { b = await D.buf(n); } catch (e) { continue; } const r = next(); w.postMessage([b, n]); const q = await r; try { await S.put('hi/' + n, q); } catch (e) {} } } catch (e) { console.warn('pictures', e); } w.terminate();
   }
   const api = { SHEETS, K, enlarge, picture, use, make };

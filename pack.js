@@ -53,6 +53,11 @@
   const LIPS = new Map('sb0037dfc5b3 sc0040d4bdad sc0041d3bbab sc0042e9cdbb sc0043d8baa5 sc0044ddc9bc sc0045d9bca9 sd0000e1ab8d sd0047e3c4af sd0048865f43 sf0000fbf7ec sf0046e8cab7 sf0047d9bca9 sf0048e9cdbb sf0050f1cdb8 si0012dbbd99 si0020d5b38d si0021d6b48e si0028d7b9a4 si0029fae0ce si00377a6149 si0039d4bdad si0047d6b48e sj0027c8a76c sj0036c8a76c sk0014e3b78b sk0057e3b78b sk0059e4bf99 sl0008d3906b sl0025e2c4af sl0027e2c4af sl0046d39c7f sl0052d49c80 so0002e8cab7 so0022a48463 so0054d9bca9 sp0015a48463 sp0032e3c4af sp0033fdd8bf sp0036fae0ce sp0037bca596 sp0038bca596 sp0039fae0ce sp0055d9bca9 sq0014e2c4af sq0017d7b9a4 sq0018fae0ce sq0034e3c4af sq00357a6149 sq0036d4bdad sq0038c9ebc8 sq0039d3bbab sq0041d3bbab sr0015debba4 sr0025e0c2ad sr0026e3c4af sr0027e9cdbb sr0028d8baa5 sr0029e2c3ae sr0030c7c7c7 sr0049d9bca9 sr0057e2c7ad ss0001b1b1b1 ss0039d4bdad ss0040ddc9bc ss0042e3b88c ss0043e3b17d ss0044d29c65 ss0045d8b298 ss0066d9bca9 st0044b1b1b1 st0076d9bca9'.split(' ').map(t => [t.slice(0, 6), parseInt(t.slice(6), 16)]));
   const MIME = { png: 'image/png', jpg: 'image/jpeg', json: 'application/json', m4a: 'audio/mp4', wav: 'audio/wav', mp3: 'audio/mpeg', bin: 'application/octet-stream' };
   let pack = null, hits = 0, misses = 0;
+  // inside play.html the pictures of the menus and the screen stay with that page, one copy for all: a new copy on every page filled the browser's cache of unpacked pictures. A new import starts them afresh
+  const SHELL = (() => { try { return typeof document !== 'undefined' && root.parent && root.parent !== root && root.parent.KShell ? root.parent : null; } catch (e) { return null; } })();
+  const shelf = () => { const K = SHELL.KShell, at = pack && pack.meta ? pack.meta.at : 0; if (!K.pics || K.at !== at) { if (K.pics) for (const p of K.pics.values()) SHELL.URL.revokeObjectURL(p.url); K.pics = new Map(); K.at = at; } return K.pics; };
+  const kept = n => (SHELL && shelf().get(n)) || null;
+  function keep(n, b, type, w, h) { const k = kept(n); if (k) return k; const p = { url: SHELL.URL.createObjectURL(new SHELL.Blob([b], { type })), w, h }; p.img = new SHELL.Image(); p.img.src = p.url; shelf().set(n, p); return p; }
   const norm = u => String(u).split('?')[0].split('#')[0].replace(/^\.?\//, '');
   const fetchOk = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r; };
   const KData = {
@@ -80,7 +85,9 @@
       return new Promise((res, rej) => {
         const i = new Image(); let url = null;
         i.onload = () => { if (url) URL.revokeObjectURL(url); res(i); }; i.onerror = () => { if (url) URL.revokeObjectURL(url); rej(new Error('img ' + u)); };
-        if (pack && pack.has(norm(u))) { hits++; const n = norm(u); pack.bytes(n).then(b => { url = URL.createObjectURL(new Blob([b], { type: MIME[n.split('.').pop()] || 'image/png' })); i.src = url; }, rej); }
+        const n = norm(u), mine = SHELL && /^(ui|art)\//.test(n); if (mine && kept(n)) { hits++; i.src = kept(n).url; }
+        else if (pack && pack.has(n) && mine) { hits++; pack.bytes(n).then(b => { i.src = keep(n, b, MIME[n.split('.').pop()] || 'image/png').url; }).catch(rej); }
+        else if (pack && pack.has(n)) { hits++; pack.bytes(n).then(b => { url = URL.createObjectURL(new Blob([b], { type: MIME[n.split('.').pop()] || 'image/png' })); i.src = url; }, rej); }
         else { misses++; i.src = u; }
       });
     },
@@ -89,8 +96,10 @@
   // and keeps doing it for elements added later. It is a first step: the 404s for the first paint are still sent. A service worker (web) or the shell's
   // request hook (Android WebView, desktop webview) removes them.
   const blobs = new Map(), names = new Map(), urls = new Map(), hi = new Map();   // hi: the bigger pictures of uprez.js, with the size of the original
-  function blobUrl(n) { if (!blobs.has(n)) blobs.set(n, pack.bytes(n).then(b => { const u = URL.createObjectURL(new Blob([b], { type: MIME[n.split('.').pop()] || 'application/octet-stream' })); names.set(u, n); urls.set(n, u); return u; })); return blobs.get(n); }
+  function blobUrl(n) { if (!blobs.has(n)) blobs.set(n, (kept(n) ? Promise.resolve(null) : pack.bytes(n)).then(b => { const type = MIME[n.split('.').pop()] || 'application/octet-stream', u = SHELL ? keep(n, b, type).url : URL.createObjectURL(new Blob([b], { type })); names.set(u, n); urls.set(n, u); return u; })); return blobs.get(n); }
   KData.hires = (n, url, w, h) => { hi.set(n, { url, w, h }); };
+  // a bigger picture from the store: q is { buf, type, w, h }, or nothing when it may be on the shelf already
+  KData.hiresOf = (n, q) => { const k = SHELL ? (q ? keep('hi/' + n, q.buf, q.type, q.w, q.h) : kept('hi/' + n)) : q && { url: URL.createObjectURL(new Blob([q.buf], { type: q.type })), w: q.w, h: q.h }; if (!k) return false; KData.hires(n, k.url, k.w, k.h); return true; };
   const URLRE = /url\((['"]?)([^'")]+)\1\)/;
   // the background of an element or a rule: from the pack, or the bigger picture, which then needs the size of the original
   // Done at once when the picture is at hand (null), else a promise

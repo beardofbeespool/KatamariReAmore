@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Katamari Re-Amore</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+</style>
+</head>
+<body>
+<script>
+// This page stays open and holds the sound (audio.js puts its context here) and the pictures of the menus (pack.js). The menus and the stages load inside it, so the one tap a browser asks for before it allows sound lasts until the page is closed
+window.KShell = { ctx: null };
+const OWN = /^(menu|game|import)\.html(\?[\w=&.,%-]*)?$/, at = location.hash.slice(1), f = document.createElement('iframe');
+f.title = 'Katamari Re-Amore'; f.allow = 'autoplay; gamepad; fullscreen';
+f.onload = () => { try { const l = f.contentWindow.location, p = l.pathname.split('/').pop() + l.search; if (OWN.test(p)) history.replaceState(history.state, '', '#' + p); } catch (e) { } f.contentWindow.focus(); };   // the address follows, so a reload opens the same page
+f.src = OWN.test(at) ? at : 'menu.html'; document.body.append(f);
+addEventListener('focus', () => f.contentWindow.focus());   // the keys go to the game
+</script>
+</body>
+</html>
