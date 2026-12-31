@@ -50,7 +50,7 @@ html, body { text-wrap: pretty; margin: 0; height: 100%; background: #000; overf
 .abcir i { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
 .abcir i.al { margin: -9px 0 0 -9px; border: 9px solid transparent; border-right: 14px solid #fff; border-left: 0; filter: drop-shadow(0 1px 1px #1a5a0a); }
 .abcir i.ar { margin: -9px 0 0 -5px; border: 9px solid transparent; border-left: 14px solid #fff; border-right: 0; filter: drop-shadow(0 1px 1px #1a5a0a); }
-.abcir i.ru { margin: -9px 0 0 -9px; width: 18px; height: 14px; border: 4px solid #fff; border-top-color: #fff; border-left-color: transparent; border-radius: 0 10px 10px 0; box-sizing: border-box; }
+.abcir i.ru { margin: -5px 0 0 -2.5px; width: 14px; height: 14px; border: 4px solid #fff; border-left: 0; border-radius: 0 10px 10px 0; box-sizing: border-box; }   /* with the arrow 23 wide and 18 high, the middle of both on the middle of the button */
 .abcir i.ru::before { content: ''; position: absolute; left: -9px; top: -8px; border: 6px solid transparent; border-right: 9px solid #fff; border-left: 0; }
 #abTitle { left: 50px; top: 10px; width: 178px; height: 30px; line-height: 30px; text-align: center; font-size: 11.5px; font-weight: bold; color: #fff; white-space: nowrap; }
 #abPg { left: 92px; top: 271px; width: 60px; height: 32px; line-height: 32px; text-align: center; font-size: 11px; font-weight: bold; color: #fff; }
@@ -62,6 +62,9 @@ html, body { text-wrap: pretty; margin: 0; height: 100%; background: #000; overf
 .kng2 { animation: kblink 1.0667s steps(1, end) infinite; }
 #kinSkip { font-family: KRound, 'Arial Rounded MT Bold', system-ui, sans-serif; }
 [id$="Skip"]::before { content: ''; display: inline-block; width: 12px; height: 9px; margin-right: 5px; background: currentColor; clip-path: polygon(0 0, 42% 50%, 42% 0, 84% 50%, 84% 0, 100% 0, 100% 100%, 84% 100%, 84% 50%, 42% 100%, 42% 50%, 0 100%); }
+#tLangs { position: absolute; right: 12px; top: 37px; min-width: 118px; box-sizing: border-box; padding: 4px; border-radius: 10px; background: #0f0a08e0; box-shadow: 0 3px 12px #0006; z-index: 5; }
+#tLangs button { display: block; width: 100%; height: 30px; border: 0; border-radius: 7px; padding: 0 12px; background: none; color: #fff; font: inherit; font-size: 14px; line-height: 30px; text-align: left; cursor: pointer; }
+#tLangs button.on { color: #ffd24a; } #tLangs button.padfocus { background: #fff3; outline: 0 !important; } #tLang, #tLangs button { -webkit-tap-highlight-color: transparent; } @media (hover: hover) { #tLangs button:hover { background: #fff3; } }
 .small.off{opacity:.5}
 
 .padfocus { outline: 3px solid #ffd24a !important; outline-offset: 2px; }

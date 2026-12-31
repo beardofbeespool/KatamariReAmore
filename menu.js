@@ -49,6 +49,14 @@ const hubUrl = () => 'menu.html?screen=' + (hub === packScreen ? 'pack' : hub ==
 const KT = window.KText;
 
 // The two logos, half a second in, two seconds, half a second out, then the title comes out of white over a second (states 3 to 10 of FUN_0002e8d8, fade kind 0 is white). A tap goes on to the next picture, as in the original
+// The languages, in a list under the button on the title. A tap beside it, Escape, or B closes it. After a choice the title comes back without the logos
+function langMenu() {
+  const b = $('tLang'), box = $('tLangs'), open = on => { box.hidden = !on; b.setAttribute('aria-expanded', on); if (window.KPad) KPad.focus(on ? box.querySelector('.on') : null); }; b.textContent = KT.LANGS.find(x => x[0] === KT.lang)[1] + ' \u25BE';
+  for (const [id, name] of KT.LANGS) { const q = node('button', id === KT.lang ? 'on' : '', name); q.lang = id; q.setAttribute('role', 'option'); q.setAttribute('aria-selected', id === KT.lang); q.onclick = e => { e.stopPropagation(); KSnd.se('KD_SE_common_00'); open(false); if (id === KT.lang) return; try { localStorage.setItem('kl_lang', id); sessionStorage.setItem('kam_title', '1'); } catch (x) { } setTimeout(() => location.reload(), 120); }; box.append(q); }
+  b.onclick = e => { e.stopPropagation(); KSnd.se('KD_SE_common_00'); open(box.hidden); }; langMenu.close = () => { if (box.hidden) return false; open(false); return true; };
+  $('sTitle').addEventListener('click', e => { if (!box.hidden && !box.contains(e.target) && e.target !== b) { e.stopPropagation(); open(false); } }, true);
+}
+const backToTitle = () => { try { const t = sessionStorage.getItem('kam_title'); sessionStorage.removeItem('kam_title'); return !!t; } catch (e) { return false; } };
 let titleArt = null;   // the Japanese logo, which is put in later
 function logo() {
   show('sLogo'); const ready = Promise.race([Promise.resolve(titleArt).then(() => window.KData && KData.pics($('sTitle'))), new Promise(r => setTimeout(r, 6000))]).catch(() => { });   // the title's pictures, loaded behind the logos
@@ -273,15 +281,15 @@ async function briefExtra() {
   if (KT.lang === 'ja') { $('tLogo').style.display = $('tLogoJa').style.display = 'none'; $('tEnc').style.display = 'block'; const put = (i, css) => { i.id = 'tLogoJ'; i.style.cssText = 'position:absolute;pointer-events:none;' + css; $('sTitle').insertBefore(i, $('tEnc')); };
     titleArt = KData.ready.then(() => KData.has('ui/LOGOJ/TITLE_L.png') ? KData.img1('ui/LOGOJ/TITLE_L.png').then(i => put(i, 'left:113px;top:0;width:256px;height:256px')) : KData.img1('art/nonny/TITLE_LJ.png').then(i => put(i, 'left:113px;top:-2px;width:408px;height:408px'))).catch(() => { $('tLogoJa').style.display = 'block'; }); }   // from the player's import; else the traced one; else plain text
   if (KT.lang === 'ko') { const L = $('tLogo').children; L[0].style.cssText = 'left:66px;top:4px;width:118px;height:92px;background-image:url(art/nonny/KO.png)'; L[1].style.left = '173px'; L[2].style.left = '254px'; }   // Nonny's Korean lettering
-  $('tLang').textContent = KT.LANGS.find(x => x[0] === KT.lang)[1] + ' \u25B8'; $('tLang').onclick = e => { e.stopPropagation(); KT.nextLang(); location.reload(); };
-  if (qs.get('screen')) KSnd.bgm('KD_BGM_00'); if (qs.get('screen') === 'pack') packScreen(); else if (qs.get('screen') === 'stage') stageScreen(); else if (qs.get('screen') === 'extra') extraScreen(); else if (qs.get('screen') === 'mode') modeScreen(); else if (qs.get('screen') === 'demo') demo(stageScreen); else logo();
+  langMenu();
+  if (qs.get('screen')) KSnd.bgm('KD_BGM_00'); if (qs.get('screen') === 'pack') packScreen(); else if (qs.get('screen') === 'stage') stageScreen(); else if (qs.get('screen') === 'extra') extraScreen(); else if (qs.get('screen') === 'mode') modeScreen(); else if (qs.get('screen') === 'demo') demo(stageScreen); else if (backToTitle()) Promise.resolve(titleArt).then(title); else logo();
   { let p = null; try { p = sessionStorage.getItem('kam_optpage'); sessionStorage.removeItem('kam_optpage'); } catch (e) { } if (p && qs.get('screen')) { options(); PM.page(p); } }   // the language was changed in the options
 })();
 
 // gamepad (pad.js): D-pad or left stick moves between the buttons, A picks, B goes back
 if (window.KPad) {
-  KPad.navRoot(() => (paused ? $('pause') : document.querySelector('.scr.on')));
+  KPad.navRoot(() => (paused ? $('pause') : !$('tLangs').hidden ? $('tLangs') : document.querySelector('.scr.on')));
   { const skip = () => { const r = document.querySelector('.scr.on'), b = r && r.querySelector('[id$="Skip"]'); if (b && b.offsetParent !== null) b.click(); }; KPad.on('start', skip); addEventListener('keydown', e => { if (!KKeys.cap && !e.repeat && KKeys.of(KKeys.norm(e.code)) === 'pause') skip(); }); }   // Skip: Start, or the key for pause
   for (const [b, id] of [['lb', 'abPrev'], ['rb', 'abNext']]) KPad.on(b, () => { const e = $(id); if (e.offsetParent !== null && !e.classList.contains('off')) e.click(); });   // pages of the Collection
-  KPad.on('menuback', () => { if (paused) { PM.leave(); return; } const r = document.querySelector('.scr.on'); const b = r && [...r.querySelectorAll('[id$="Back"], .back')].find(e => e.offsetParent !== null); if (b) b.click(); });
+  KPad.on('menuback', () => { if (langMenu.close && langMenu.close()) return; if (paused) { PM.leave(); return; } const r = document.querySelector('.scr.on'); const b = r && [...r.querySelectorAll('[id$="Back"], .back')].find(e => e.offsetParent !== null); if (b) b.click(); });
 }

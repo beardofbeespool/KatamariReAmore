@@ -577,7 +577,8 @@ function drawScene(alpha) {
   { // see-through cutout (option, off by default): map and loose objects that are nearer the camera than the ball centre fade out round the ball on screen. The original has no such thing
     const fy = Math.max(2 * Math.atan(Math.tan(24 * Math.PI / 180) * h / w), VIEWWIDE ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / 1.5) : 0), cw = vp[3] * pos[0] + vp[7] * pos[1] + vp[11] * pos[2] + vp[15];
     if (seeThrough && !GALCAM && cw > 0.05) gl.uniform4f(L.cut, (vp[0] * pos[0] + vp[4] * pos[1] + vp[8] * pos[2] + vp[12]) / cw, (vp[1] * pos[0] + vp[5] * pos[1] + vp[9] * pos[2] + vp[13]) / cw, Math.min(OPT.cutbig ? 0.85 : 0.6, (OPT.cutbig ? 2.6 : 1.6) * R / (cw * Math.tan(fy / 2))), cw - R * 0.9); else gl.uniform4f(L.cut, 0, 0, 0, 0);
-    gl.uniform1f(L.asp, w / h); gl.uniform1f(L.floor, pos[1] - R * 0.8); gl.uniform1i(L.mask, 1); gl.uniform1f(L.shape, cutMask ? 1 / (OPT.cutbig ? 2.6 : 1.6) : 0);
+    gl.uniform1f(L.asp, w / h); gl.uniform1f(L.floor, Math.max(pos[1] - R * 0.8, (S.hitWater || S.gear > 0) && S.waterPos ? S.waterPos[1] + R * 0.02 : -1e9));   // the surface of the water is a floor too: it stands higher on the ball, and the bottom of the pond showed through
+    gl.uniform1i(L.mask, 1); gl.uniform1f(L.shape, cutMask ? 1 / (OPT.cutbig ? 2.6 : 1.6) : 0);
   }
   // map
   viewSides(vp); if (!seeThrough || GALCAM) solidStart(vp); bindGroup(mg); for (const m of mg.man.models) if (seen(m.mid, m.half)) drawModel(mg, m, M.I());

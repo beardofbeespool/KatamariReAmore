@@ -73,7 +73,7 @@ The gamepad rumbles when you bump into things. You can turn that off in Options,
 
 ### Change the controls
 
-Go to Options in the menus, or Port Options in the pause menu, then Controls > Keys and Buttons. Each action takes two keys or mouse buttons and two gamepad buttons. If you pick one that's already in use, the two swap. Reset puts everything back.
+Go to Options, in the menus or the pause menu, then Controls > Keys and Buttons. Each action takes two keys or mouse buttons and two gamepad buttons. If you pick one that's already in use, the two swap. Reset puts everything back.
 
 ## Difficulty
 
@@ -81,7 +81,7 @@ Go to Options in the menus, or Port Options in the pause menu, then Controls > K
 - **Classic** plays like the original.
 - **Easy** adds a minute, never runs out of dash, and nothing falls off. Ghosts and bullets in the extra stages do no harm. It doesn't save records.
 
-Each preset is a set of switches, and you can change any of them in Options in the menus or Port Options in the pause menu. Your own mix is saved as Custom. It saves records to Amore, unless one of the options that belong only to Easy is on.
+Each preset is a set of switches, and you can change any of them in Options, in the menus or the pause menu. Your own mix is saved as Custom. It saves records to Amore, unless one of the options that belong only to Easy is on.
 
 | Option | What it does | Amore | Classic | Easy |
 |---|---|---|---|---|
@@ -93,6 +93,7 @@ Each preset is a set of switches, and you can change any of them in Options in t
 | Objects sink in faster | Objects sink into the katamari four times faster | off | off | off |
 | Extra minute | 60 more seconds wherever there is a time limit | off | off | on |
 | Calm start | No drop and bounce at the start of big stages | on | off | on |
+| Open first gateway | Space Colony: the first gateway doesn't block a small katamari | on | off | on |
 | Royal Warp | The King says sorry when you fall off the map | on | off | on |
 | Wide view | Shows more on wide screens | on | off | on |
 | See far | Objects in the distance don't disappear | on | on | on |
@@ -103,16 +104,15 @@ Each preset is a set of switches, and you can change any of them in Options in t
 | Dotted line to the last object | A dotted line from the last object to its picture | on | off | on |
 | Katamari Damacy clock | The hand goes around once a minute | on | off | on |
 | Mode text | The goal and the number of objects under the size | on | off | on |
-| Easier Perfect | Exact Size counts as perfect within 1 percent | on | off | on |
 | Sizes in the Collection | The Collection shows how big you need to be for each object | on | off | on |
 | Smooth keyboard steering | Keyboard steering eases in and out | off | off | off |
 | Repeating object sounds | Sounds of objects on the katamari keep repeating | off | on | off |
-| Open first gateway | Space Colony: the first gateway doesn't block a small katamari | on | off | on |
+| Easier Perfect | Exact Size counts as perfect within 1 percent | on | off | on |
 | Dots left | Pac-Man: the big number is the dots left | on | on | on |
 | Combo for any three tricks | Kuma: any three tricks show the combo picture | on | off | on |
 | No harm | Pac-Man: ghosts don't stun you or cost points. Galaga: bullets don't knock anything off | off | off | on |
 
-Lighting, textures, volume, rumble, and always showing the touch buttons are in the options too. The language is on the title screen, and in the options on the Screen page.
+Lighting, textures, volume, rumble, and always showing the touch buttons are in the options too. The language is on the title screen, and in the options on the UI Display page.
 
 ## Run it locally
 

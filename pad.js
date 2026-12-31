@@ -4,7 +4,7 @@
 //   quick 180 degree turn = press both sticks in (L3 + R3), also LT or B
 //   X (Square on PlayStation) = Stop rolling, Stop with this size. Start = pause. In menus: D-pad or left stick moves, A picks, B goes back.
 // Standard mapping (Xbox layout) only. On first use the body gets the class noscreen, which hides the touch buttons (game.html).
-// What each key and button does: KKeys below, changed in the pause menu (Port options, Controls). The menus keep their own fixed keys.
+// What each key and button does: KKeys below, changed in the pause menu (Options, Controls). The menus keep their own fixed keys.
 (function (root) {
   'use strict';
   const KDEF = {   // two keys or mouse buttons, then two gamepad buttons (numbers of the standard mapping). The sticks always roll and steer

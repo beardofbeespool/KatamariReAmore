@@ -13,6 +13,7 @@ enum { KB_MOUSE = 1000, KB_EMPTY = -1, KB_CANCEL = -2 };                        
 typedef struct KUi KUi;
 KUi *kui_open(KDraw *D, KText *T, KFiles *f, KSound *A, KSave *V, KStr *K, const char *resDir);
 void kui_strings(KUi *U, KStr *K);
+int  kui_language(const KUi *U);                                               /* with KC_LANG: the language that was chosen */
 void kui_lose(KUi *U);                                                        /* the graphics context is gone (Android): before the old KDraw is closed */
 void kui_regain(KUi *U, KDraw *D, KText *T, const char *res);                /* and after there is a new one */
 void kui_act(KUi *U, int action);                                              /* keyboard or gamepad */

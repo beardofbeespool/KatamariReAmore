@@ -5,14 +5,15 @@ const PM = (() => {
   const click = n => KSnd.se(n || 'KD_SE_common_00'), back = () => click('KD_SE_common_02');
   // ---- the settings, by page: [option, name, hint, inverted]. light and tex step through their values
   const PAGES = [
-    ['Rolling', [['climbfast', 'Climb faster'], ['climb', 'Climb straight up', 'No sliding sideways on walls'], ['refill', 'Dash refills', 'When you stop dashing'], ['dashinf', 'Endless dash'], ['nocrumble', 'Nothing falls off', 'When you crash'], ['convfast', 'Objects sink in faster'], ['minute', 'Extra minute', 'From the next restart'], ['settle', 'Calm start', 'No drop or bounce on big stages'], ['royalwarp', 'Royal Warp', 'The King says sorry when you fall off']]],
+    ['Rolling', [['climbfast', 'Climb faster'], ['climb', 'Climb straight up', 'No sliding sideways on walls'], ['refill', 'Dash refills', 'When you stop dashing'], ['dashinf', 'Endless dash'], ['nocrumble', 'Nothing falls off', 'When you crash'], ['convfast', 'Objects sink in faster'], ['minute', 'Extra minute', 'From the next restart'], ['settle', 'Calm start', 'No drop or bounce on big stages'], ['gatepass', 'Open first gateway', 'Space Colony'], ['royalwarp', 'Royal Warp', 'The King says sorry when you fall off']]],
     ['View', [['wide', 'Wide view'], ['far', 'See far', 'Nothing disappears in the distance'], ['light', 'Lighting'], ['tex', 'Textures'], ['ballflat', 'Flat light on the ball'], ['cutout', 'See-through view', 'When something blocks the ball'], ['cutbig', 'Bigger see-through opening']]],
-    ['Screen', [...(MENU ? [['lang', 'Language']] : []), ['pickleft', 'Last object at bottom left'], ['dots', 'Dotted line to the last object'], ['bkclock', 'Katamari Damacy clock', 'The hand turns once a minute'], ['modetext', 'Mode text', 'Under the size'], ['perfect', 'Easier Perfect', 'Exact Size within 1 percent'], ['sizeroll', 'Sizes in the Collection', 'How big to be to roll it up']]],
+    ['UI Display', [...(MENU ? [['lang', 'Language']] : []), ['pickleft', 'Last object at bottom left'], ['dots', 'Dotted line to the last object'], ['bkclock', 'Katamari Damacy clock', 'The hand turns once a minute'], ['modetext', 'Mode text', 'Under the size'], ['sizeroll', 'Sizes in the Collection', 'How big to be to roll it up']]],
     ['Controls', [['keys', 'Keys and Buttons', 'Keyboard, mouse, and gamepad'], ['rumble', 'Rumble', 'Gamepad'], ['kbsmooth', 'Smooth keyboard steering'], ['keeptouch', 'Always show touch buttons']]],
     ['Sound', [['sound', 'Sound'], ['music', 'Music'], ['sfx', 'Sound effects'], ['quiet', 'Repeating object sounds', '', true]]],
-    ['Extras', [['gatepass', 'Open first gateway', 'Space Colony'], ['pachud', 'Dots left', 'Pac-Man'], ['combo3', 'Combo for any three tricks', 'Kuma'], ['safe', 'No harm', 'Pac-Man ghosts and Galaga bullets']]],
+    ['Modes', [['perfect', 'Easier Perfect', 'Exact Size within 1 percent'], ['pachud', 'Dots left', 'Pac-Man'], ['combo3', 'Combo for any three tricks', 'Kuma'], ['safe', 'No harm', 'Pac-Man ghosts and Galaga bullets']]],
     ...(window.KNOGAME ? [] : [['Debug', [['viewer', 'Viewer', 'Every model and stage, in a new tab']]]]),
   ];
+  const tabId = name => 'pT' + name.replace(/ /g, '');
   const HELP = ['Mouse or touch: drag on the left side to roll', 'Royal Look and Prince Look: hold it, then steer or move the mouse. The wheel, dash, and U-turn zoom', 'Gamepad: the two sticks are the two sides of the ball, flick both up and down to dash, press both sticks in to turn around'];
   const ACTS = [['up', 'Roll forward'], ['down', 'Roll back'], ['left', 'Steer left'], ['right', 'Steer right'], ['dash', 'Dash'], ['turn', 'U-turn'], ['look', 'Royal Look'], ['eyes', 'Prince Look'], ['stop', 'Stop rolling'], ['pause', 'Pause'], ['again', 'Restart'], ['sound', 'Sound on or off']];   // KKeys in pad.js
   const DIFF = [['amore', 'Amore', 'The original with small fixes and comforts'], ['classic', 'Classic', 'Plays like the original'], ['easy', 'Easy', 'An extra minute, endless dash, and nothing falls off. No records'], ['custom', 'Custom', 'Records save to Amore']];
@@ -39,7 +40,7 @@ const PM = (() => {
   const top = title => { const h = el('div', 'pmTop'), b = el('button', 'pmBack'); b.setAttribute('aria-label', tr('Back')); b.id = 'pBack'; b.append(svg(24, 24, '<path d="M9 4 3 9.5 9 15v-3.6h5.2a2.9 2.9 0 0 1 0 5.8H7v3.4h7.4a6.4 6.4 0 0 0 0-12.6H9z" fill="#fff"/>', 'pmBk')); b.onclick = () => { back(); leave(); }; h.append(b); if (title) h.append(el('div', 'pmTitle', tr(title))); return h; };
   const go = s => { click(); const f = root.querySelector('.padfocus'); if (f && stack.length === 1) from.main = f.id; stack.push(s); draw(); };
   function leave() { if (window.KKeys) KKeys.cap = null; if (stack.length > 1) { stack.pop(); draw(); } else setPause(false); }
-  function sets(big) {   // the four sets, as a list with a line each (Difficulty) or side by side (Port options)
+  function sets(big) {   // the four sets, as a list with a line each (Difficulty) or side by side (Options)
     const box = el('div', big ? 'pmList pmDiff' : 'pmSets'), cur = current();
     for (const [n, name] of DIFF) { const off = n === 'custom' && cur !== 'custom' && !kept(), b = button(tr(name), () => { click(); pick(n); draw(true); }, { id: 'pP' + name, cls: (cur === n ? 'on' : '') + (off ? ' off' : '') }); if (big) b.append(el('small', '', tr(hintOf(n)))); b.setAttribute('aria-pressed', cur === n); b.disabled = off; box.append(b); }
     return box;
@@ -67,13 +68,13 @@ const PM = (() => {
     main() {
       const L = [['Resume', () => { back(); setPause(false); }, 'pResume']];
       if (MODE === 'exact') L.push(['Stop with This Size', () => ask('stop'), 'pStop']); if (MODE === 'eternal') L.push(['Stop Rolling', () => ask('quit'), 'pQuit']);
-      L.push(['Restart', () => ask('restart'), 'pRestart'], ['Difficulty', () => go('difficulty'), 'pDiff'], ['Port Options', () => go('options'), 'pOpts'], ['Report a Bug', () => go('report'), 'pReport'], ['Back to Stage Select', () => ask('menu'), 'pMenu']);
+      L.push(['Restart', () => ask('restart'), 'pRestart'], ['Difficulty', () => go('difficulty'), 'pDiff'], ['Options', () => go('options'), 'pOpts'], ['Report a Bug', () => go('report'), 'pReport'], ['Back to Stage Select', () => ask('menu'), 'pMenu']);
       const box = el('div', 'pmList' + (L.length > 6 ? ' many' : '')); L.forEach(([t, f, id], i) => { const b = button(tr(t), f, { n: i + 1, id }); b.style.setProperty('--i', i); box.append(b); }); return [box];
     },
     difficulty: () => [top('Difficulty'), sets(true)],
     options() {
       const h = top(), pre = el('div', 'pmPre'), say = el('div', 'pmPreT'); say.append(el('b', '', tr('Preset')), el('span', current() === 'custom' ? 'own' : '', tr(hintOf(current())))); pre.append(say, sets(false)); h.append(pre); const tabs = el('div', 'pmTabs'), P = el('div', 'pmPanel');
-      PAGES.forEach(([name], i) => { const b = button(tr(name), () => { if (page !== i) { click(); page = i; draw(); } }, { cls: i === page ? 'on' : '', id: 'pT' + name }); b.setAttribute('aria-pressed', i === page); tabs.append(b); });
+      PAGES.forEach(([name], i) => { const b = button(tr(name), () => { if (page !== i) { click(); page = i; draw(); } }, { cls: i === page ? 'on' : '', id: tabId(name) }); b.setAttribute('aria-pressed', i === page); tabs.append(b); });
       if (PAGES[page][1].some(o => PKEYS.includes(o[0]))) P.append(cols()); for (const o of PAGES[page][1]) P.append(row(o)); if (PAGES[page][0] === 'Controls') { const u = el('ul', 'pmHelp'); for (const s of HELP) u.append(el('li', '', tr(s))); P.append(u); }
       const body = el('div', 'pmBody'); body.append(tabs, P); return [h, body];
     },
@@ -108,7 +109,7 @@ const PM = (() => {
     const s = stack[stack.length - 1]; if (!MENU) KSnd.duck(presetNow() !== 'classic' && !(s === 'options' && PAGES[page][0] === 'Sound'));   // the Sound page plays the music as loud as in the game
     const old = root.querySelector('.pmPanel'), y = same && old ? old.scrollTop : 0, pf = root.querySelector('.padfocus'), was0 = pf && pf.id;
     root.className = 'pm ' + s + (MENU ? ' menu' : '') + (root.dataset.fresh ? ' in' : ''); delete root.dataset.fresh; const tab = el('div', 'pmTab'); tab.id = 'pTab'; tab.setAttribute('role', 'button'); tab.setAttribute('aria-label', tr('Resume')); tab.append(el('i'), el('i')); tab.onclick = () => { back(); setPause(false); };
-    const nodes = SCREENS[s](), was = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : null; root.replaceChildren(tab, ...nodes); if (y) root.querySelector('.pmPanel').scrollTop = y; if (window.KPad && KPad.focus && (pf || KPad.state.connected)) KPad.focus((same && was0 && $(was0)) || $({ main: from[s] || 'pResume', ask: 'sureNo', report: 'pCopy', keys: 'pK_up0', lang: 'pL_' + KText.lang, options: 'pT' + PAGES[page][0], difficulty: 'pP' + DIFF.find(d => d[0] === current())[1] }[s])); if (same && was && $(was)) $(was).focus({ preventScroll: true });
+    const nodes = SCREENS[s](), was = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : null; root.replaceChildren(tab, ...nodes); if (y) root.querySelector('.pmPanel').scrollTop = y; if (window.KPad && KPad.focus && (pf || KPad.state.connected)) KPad.focus((same && was0 && $(was0)) || $({ main: from[s] || 'pResume', ask: 'sureNo', report: 'pCopy', keys: 'pK_up0', lang: 'pL_' + KText.lang, options: tabId(PAGES[page][0]), difficulty: 'pP' + DIFF.find(d => d[0] === current())[1] }[s])); if (same && was && $(was)) $(was).focus({ preventScroll: true });
     size();
   }
   // one unit for everything: the menu is 39 units wide and 33.5 high on a wide screen, 30 by 44 on a tall one

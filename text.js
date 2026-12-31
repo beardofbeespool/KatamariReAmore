@@ -42,7 +42,6 @@
   const LANGS = [['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'], ['es', 'Español'], ['ja', '日本語']];
   if (root.KLang && root.KLang.korean) LANGS.push(['ko', '한국어']);   // not in the app: ko.js lies over the English. Hidden until a Korean reader has checked it: ?korean=1 shows it, ?korean=0 hides it again
   let lang = 'en'; try { const l = localStorage.getItem('kl_lang'); if (LANGS.some(x => x[0] === l)) lang = l; } catch (e) {}
-  const nextLang = () => { const c = LANGS[(LANGS.findIndex(x => x[0] === lang) + 1) % LANGS.length][0]; try { localStorage.setItem('kl_lang', c); } catch (e) {} return c; };
   // Slips in the original's texts, put right where they are shown: [as it is, as it should be]. \0 stands for the end of the text. The files themselves and the names the Collection is saved under stay as they are
   const FIX = {
     en: [["katamaril ", "katamari "], ["Rollas hard", "Roll as hard"], ["work..\n", "work...\n"], ["] ..hmm…", "]…hmm…"], ["this Katamari", "this katamari"], ["to roll up\nwas", "to roll it up\nwas"], ["than [TIME]\n&", "than [TIME].\n&"], ["hurry.  We", "hurry. We"], ["galaxy everyday", "galaxy every day"], ["effort everyday", "effort every day"], ["Kid's Room", "Kids' Room"], ["around \"Suburban", "around the \"Suburban"], ["American Dream'\"", "American Dream'.\""], ["irresistably", "irresistibly"], ["Its' contents", "Its contents"], ["Rich cola", "Rich Cola"], ["worth while", "worthwhile"], ["to it's gorgeous", "to its gorgeous"], ["moviestars", "movie stars"], ["Cassete ", "Cassette "], ["of researches", "of researchers"], ["people gives", "people give"], ["looks makes", "looks make"], ["aupicious", "auspicious"], ["It's fate", "Its fate"]],
@@ -64,5 +63,5 @@
     [['CHECKBOARD', 'S'], ['CARD', 'J'], ['SKULL', 'T'], ['MANTANKEN_D', 'S'], ['SALE', 'S'], ['COFFIN', 'E'], ['CHINAMENU', 'S'], ['KIRIN', 'J'], ['SPACEDOG', 'S'], ['CHAKURIKU', 'T'], ['GRANGE', 'E'], ['SEADRA', 'S'], ['BERRY', '']],
     [['MASCOT', 'S'], ['MONOCYCLE', 'E'], ['MANHOLE', 'J'], ['OBELISK', 'S'], ['BEEFBONE', 'T'], ['BIGMONEY', 'S'], ['REDBEANS', 'T'], ['SHERIFF', 'S'], ['ROSETTA', 'S'], ['SHIP06', 'J'], ['TAXFREE', 'S'], ['COLTOWER', 'E'], ['FISH04_D', '']],
     [['GREETING', 'T'], ['PICTUREBOOK', 'S'], ['TOOTHFAIRY', 'J'], ['MANBALLOON_D', 'S'], ['WOLFMAN', ''], ['JACK02', ''], ['GUARD', 'S'], ['TABLESOCCER', 'T'], ['HOTDOGSHOP', 'S'], ['TURKEY', 'J'], ['GASBAG', ''], ['CHERRY', ''], ['BOSSGALAGA', '']]];
-  root.KText = { ACH, FIX, load, setPack, LANGS, nextLang, get lang() { return lang; }, names, info, group, groupN, clean, fill, pages, fmtTime, fmtSize, dialog, fit };
+  root.KText = { ACH, FIX, load, setPack, LANGS, get lang() { return lang; }, names, info, group, groupN, clean, fill, pages, fmtTime, fmtSize, dialog, fit };
 })(window);

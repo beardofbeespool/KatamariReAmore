@@ -11,7 +11,7 @@ enum { TX_LOGO, TX_TITLE, TX_NAME, TX_NAMEJ, TX_BG, TX_KR, TX_ST1, TX_ST2, TX_ST
 static const char *const FILES[TX_N] = { "ui/TITLE/TITLE000.png", "ui/TITLE/TITLE001.png", "ui/LOGOE/TITLE_L.png", "ui/LOGOJ/TITLE_L.png", "ui/MODE/ModMBG.png", "ui/MODE/ModK&R.png", "ui/MODE/ModSTAG1.png", "ui/MODE/ModSTAG2.png", "ui/MODE/ModSTAG3.png", "ui/KING/KinSKING.png", "ui/KING/KinSKNG2.png", "ui/GAMEDT2x/GiRes00.png", "ui/GAMEDT2x/GiRes01.png",
   "ui/EXTRA/ExtEXMNU.png", "ui/EXTRA/ExtEXMN2.png", "ui/EXTRA/ExtEXMN3.png", "ui/SCORE/ScoSPC2.png", "ui/SCORE/ScoSCORE.png", "ui/ALBUM/AlbSPC.png", "ui/ALBUM/AlbBG0.png", "ui/ALBUM/AlbBG1.png", "ui/GAMEDT2x/GiEXRSLT.png", "ui/GAMEDT2x/GiEXRSOS.png", "ui/IMAGE/SYSIMG04.png", "ui/IMAGE/SYSIMG03.png", "ui/GAMEDT2x/GiMONO.png", "ui/GAMEDT2x/GiResBad.png", "ui/GAMEDT2x/GiOUJI2.png", "ui/SELECT/SelICON.png", "ui/SELECT/SelSICON.png", "ui/SELECT/SelVCUP.png", "ui/IMAGE/SYSBTN.png" };
 static const double TW[TX_N] = { 256, 512, 512, 256, 512, 512, 512, 512, 512, 512, 256, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 128, 128, 128, 512, 256, 256, 256, 128, 256 }, TH[TX_N] = { 256, 512, 512, 256, 512, 512, 512, 512, 512, 512, 64, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 512, 128, 128, 128, 512, 256, 256, 256, 128, 256 };   /* size on the 480 x 320 page */
-struct KUi { int lift, news, turn, hub; double px, py, noteAt; double kf, kc; KDraw *D; KText *T; KFiles *F; KSound *A; KSave *V; KStr *K; const char *(*keyName)(int); unsigned tx[TX_N], re, ko, prince, prince2, enc; int scr, pack, slot, mode, paused, cmd, keys, ok, back, dir, nav, focus, want, nhot; double hot[64][4], mx, my, sx, sy, ss; int click, stop; double t, sayT; KPages pg; int page, endPage, bigSeen, said, saved, resWon; double overT, bgmAt; char note[200]; int recAt, recSet, keysPage, waitA, waitI, bind[KB_N][4], albPack, albStage, albPage, albSel, achSt, view[4], pw, ph; KAlbum alb; KIntro *intro; unsigned char seen[128]; char toast[200]; double toastT; int kin, kinOut, intro1, storyThen, optPage, pauseOpt, minuteSaid; double kinP, kinT, rb; int kinSe, saying, fell, warp, warpNo; double warpT; const char *kinModel; int logo; double dark; int askId, askWhat; double stopBox[4]; double badA, badT, badAcc; int badN, badF; unsigned badR; int rbPage, rbA, rbB; const KInfo *nameOf; char nameIn[8], name[160]; int nameLang; };   /* kin: 0 none, 1 in, 2 talk, 3 out, 4 rainbow, 5 done */
+struct KUi { int langs, lang, lift, news, turn, hub; double px, py, noteAt; double kf, kc; KDraw *D; KText *T; KFiles *F; KSound *A; KSave *V; KStr *K; const char *(*keyName)(int); unsigned tx[TX_N], re, ko, prince, prince2, enc; int scr, pack, slot, mode, paused, cmd, keys, ok, back, dir, nav, focus, want, nhot; double hot[64][4], mx, my, sx, sy, ss; int click, stop; double t, sayT; KPages pg; int page, endPage, bigSeen, said, saved, resWon; double overT, bgmAt; char note[200]; int recAt, recSet, keysPage, waitA, waitI, bind[KB_N][4], albPack, albStage, albPage, albSel, achSt, view[4], pw, ph; KAlbum alb; KIntro *intro; unsigned char seen[128]; char toast[200]; double toastT; int kin, kinOut, intro1, storyThen, optPage, pauseOpt, minuteSaid; double kinP, kinT, rb; int kinSe, saying, fell, warp, warpNo; double warpT; const char *kinModel; int logo; double dark; int askId, askWhat; double stopBox[4]; double badA, badT, badAcc; int badN, badF; unsigned badR; int rbPage, rbA, rbB; const KInfo *nameOf; char nameIn[8], name[160]; int nameLang; };   /* kin: 0 none, 1 in, 2 talk, 3 out, 4 rainbow, 5 done */
 static const double WHITE[4] = { 1, 1, 1, 1 };
 
 static unsigned resTex(KDraw *D, const char *dir, const char *n) { char p[1300]; size_t l; unsigned char *b; unsigned t; snprintf(p, sizeof p, "%s%s", dir, n); if (!(b = kfiles_slurp(p, &l))) return 0; t = kdraw_texture_mem(D, b, l); free(b); return t; }
@@ -280,12 +280,23 @@ static void logo(KUi *U, double x, double y, double k) {
 #undef PART
 #undef PIC
 }
+/* the button for the language, with a small arrow, and its list. The list has the clicks and the keys for itself while it is open; a click beside it closes it (langMenu in menu.js) */
+static void langButton(KUi *U) {
+  const char *s = KLANG_NAME[kstr_lang(U->K)]; double w = ktext_width(U->T, s, 12) + 34, x = 468 - w, y = 10, h = 21, p[6]; KStyle st = ktext_style(12, 1, 1, 1, 0); int hit = U->langs ? 0 : spot(U, x, y, w, h, 0), lit = !U->langs && U->keys && isFocus(U); if (!U->langs) ring(U, x, y, w, h, 10);
+  box(U, x, y, w, h, 10, 0, 0, 0, lit || U->langs ? 0.75 : 0.36); st.lead = h; ktext_draw(U->T, s, x + 10, y, w - 20, &st, -1); p[0] = 468 - 18; p[1] = y + 8.5; p[2] = 468 - 14; p[3] = y + 13.5; p[4] = 468 - 10; p[5] = y + 8.5; kdraw_shape(U->D, p, 3, WHITE); if (hit) { se(U, "KD_SE_common_00"); U->langs = 1; U->focus = -1; }
+}
+static int langList(KUi *U) {   /* 1: a language was chosen */
+  int i, n = ksave_get(U->V, "korean", 0) != 0 ? KLANGS : KLANGS - 1, now = kstr_lang(U->K), got = -1; double w = 118, x = 468 - w, y = 37, h = 30; KStyle st; U->nhot = 0; box(U, x, y, w, n * h + 8, 10, 0.06, 0.04, 0.03, 0.88);
+  for (i = 0; i < n; i++) { double q = y + 4 + i * h; int hit = spot(U, x + 4, q, w - 8, h, i == now); if (isLit(U)) box(U, x + 4, q, w - 8, h, 7, 1, 1, 1, 0.2); st = ktext_style(14, 1, i == now ? 0.824 : 1, i == now ? 0.29 : 1, 0); st.lead = h; ktext_draw(U->T, KLANG_NAME[i], x + 16, q, w - 20, &st, -1); if (hit) got = i; }
+  if (got >= 0) se(U, "KD_SE_common_00"); if (got >= 0 || U->click || U->back) { U->langs = 0; U->focus = -1; U->click = U->back = 0; } if (got < 0 || got == now) return 0; U->lang = got; U->cmd = KC_LANG; return 1;
+}
+int kui_language(const KUi *U) { return U->lang; }
 static void screenTitle(KUi *U) {
-  int ja = kstr_lang(U->K) == 5; char l[40]; part(U, TX_TITLE, 1, 0, 480, 320, 0, 0, 480, 320, 1);
+  int ja = kstr_lang(U->K) == 5; part(U, TX_TITLE, 1, 0, 480, 320, 0, 0, 480, 320, 1);
   logo(U, 0, 0, 1);   
-  snprintf(l, sizeof l, "%s", KLANG_NAME[kstr_lang(U->K)]); if (pill(U, l, 468, 10, 1, 0, 0)) { U->cmd = KC_LANG; return; }
-  { const char *s = kstr_tr(U->K, "Touch to start"); double w = ktext_width(U->T, s, 16) + 36, a = fmod(U->t, 1.1) / 1.1, k = 0.2 + 0.8 * fabs(1 - 2 * a); KStyle st = ktext_style(16, 1, 1, 1, 1); int hit = spot(U, 240 - w / 2, 256, w, 30, 1); box(U, 240 - w / 2, 256, w, 30, 12, 0, 0, 0, 0.33 * k); st.lead = 30; st.rgba[3] = k; st.shadow[3] *= k; ktext_draw(U->T, s, 240 - w / 2, 256, w, &st, -1); if (hit || U->click) { se(U, "KD_SE_common_00"); kui_goto(U, KS_PACK); } }
-  if (U->back) U->cmd = KC_QUIT;
+  langButton(U);
+  if (!U->langs) { const char *s = kstr_tr(U->K, "Touch to start"); double w = ktext_width(U->T, s, 16) + 36, a = fmod(U->t, 1.1) / 1.1, k = 0.2 + 0.8 * fabs(1 - 2 * a); KStyle st = ktext_style(16, 1, 1, 1, 1); int hit = spot(U, 240 - w / 2, 256, w, 30, 1); box(U, 240 - w / 2, 256, w, 30, 12, 0, 0, 0, 0.33 * k); st.lead = 30; st.rgba[3] = k; st.shadow[3] *= k; ktext_draw(U->T, s, 240 - w / 2, 256, w, &st, -1); if (hit || U->click) { se(U, "KD_SE_common_00"); kui_goto(U, KS_PACK); } }
+  if (U->langs) { langList(U); return; } if (U->back) U->cmd = KC_QUIT;
 }
 /* ---- the menus over the sky: laid out on 1280 by 720 in the middle of the window, with the numbers of ui.css. The sky fills the window ---- */
 static void sky(KUi *U, int arc) {

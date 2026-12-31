@@ -1,4 +1,3 @@
-Port Options=이식판 옵션
 Report a Bug=오류 신고
 Back to Stage Select=스테이지 선택으로
 Leave this run and pick a stage?=이번 판을 그만두고 스테이지를 고를까요?
@@ -13,10 +12,10 @@ Records save to Amore=기록은 아모레에 저장
 An Easy option is on, so no records=쉬움 항목이 켜져 있어 기록 없음
 Rolling=굴리기
 View=화면
-Screen=표시
+UI Display=화면 표시
 Controls=조작
 Sound=소리
-Extras=기타
+Modes=모드
 Climb faster=더 빨리 오르기
 Climb straight up=똑바로 오르기
 No sliding sideways on walls=벽에서 옆으로 미끄러지지 않음
