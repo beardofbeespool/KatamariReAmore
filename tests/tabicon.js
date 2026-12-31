@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), B = process.env.BASE || 'http://localhost:8124/';
 (async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 844, height: 390 } }), p = await c.newPage(), errs = []; let bad = 0; const ok = (n, k, x) => { console.log((k ? 'ok   ' : 'FAIL ') + n, k ? '' : JSON.stringify(x)); if (!k) bad++; }; p.on('pageerror', e => errs.push(e.message)); const icon = () => p.evaluate(() => { const l = document.querySelectorAll('link[rel="icon"]'); return [l.length, l[0] && l[0].href.slice(0, 40)]; });
-  await p.goto(B + 'import.html'); const a = await icon(); ok('before the import: the port\'s own icon', a[0] === 1 && /icon192/.test(a[1]), a);
+  await p.goto(B + 'import.html'); await c.addInitScript(() => { window.KALONE = true; }); const a = await icon(); ok('before the import: the port\'s own icon', a[0] === 1 && /icon192/.test(a[1]), a);
   await p.setInputFiles('input[type=file]', process.argv[2]); await p.waitForFunction(() => [...document.querySelectorAll('button, a')].some(e => /play/i.test(e.textContent) && e.offsetParent), null, { timeout: 180000 });
   for (const u of ['menu.html', 'play.html', 'game.html?stage=S001&mode=story']) { await p.goto(B + u); await p.waitForFunction(() => /^data:image\/png/.test(document.querySelector('link[rel="icon"]').href), null, { timeout: 20000 }).catch(() => { }); const r = await icon(); ok(u, r[0] === 1 && /^data:image\/png/.test(r[1]), r); }
   await p.goto(B + 'menu.html', { waitUntil: 'commit' }); await p.waitForFunction(() => window.KPack); const q = await icon(); ok('there at once the second time', /^data:/.test(q[1]), q);
