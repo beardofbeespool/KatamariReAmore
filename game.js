@@ -340,7 +340,7 @@ window.addEventListener('mousemove', e => { if (rlook.on) { lookM.x += e.movemen
 window.addEventListener('wheel', e => { if (rlook.on) { lookM.z += e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1); e.preventDefault(); } }, { passive: false });
 window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; touchDash = touchFlip = false; pads.S = null; });   // the stick too: its release may never arrive
 const PAD_R = 70;   // the old stick modes (?ctl=stick, ?ctl=tank and the keyboard HUD)
-const padR = () => Math.max(40, 32 * window.innerWidth / 480);   // the engine's full push is 32 points on a 480 point wide screen; scaled with the screen width, never under 40 px
+const padR = () => Math.max(40, 32 * (window.innerWidth - KSafe.l - KSafe.r) / 480);   // the engine's full push is 32 points on a 480 point wide screen; scaled with the screen width, never under 40 px
 window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') { $('bDash').style.display = 'block'; lastKb = performance.now(); document.body.classList.remove('noscreen'); } }, true);   // a touch screen on a PC (ROG Ally, tablets with a mouse): the media query says fine pointer, so show the dash button on the first touch
 canvas.addEventListener('pointerdown', e => {
   if (e.clientX > window.innerWidth * 0.62 || pads.S || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -497,7 +497,7 @@ function flatDraw(kind, x, y, hx_, hy, z, c, tex) {
   const f = flatP; gl.useProgram(f.p); gl.bindBuffer(gl.ARRAY_BUFFER, f.b); gl.enableVertexAttribArray(f.q); gl.vertexAttribPointer(f.q, 2, gl.FLOAT, false, 0, 0); gl.uniform4f(f.R, x, y, hx_, hy); gl.uniform1f(f.Z, z); gl.uniform1f(f.K, kind); gl.uniform4f(f.C, c[0], c[1], c[2], c[3]); gl.uniform1i(f.T, 0); gl.activeTexture(gl.TEXTURE0); if (tex) gl.bindTexture(gl.TEXTURE_2D, tex); gl.disable(gl.CULL_FACE); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.useProgram(P); setCull();
 }
 // the window with the last object, in the HUD's units: its corner and size, and the round hole through which the object shows
-function monoAt(W, H) { const ts = Math.max(64, Math.min(96, Math.min(W, H) * 0.16)), ms = ts * 1.1, L = !!OPT.pickleft; return { L, ms, mx: L ? 14 : W - ms - 14, my: L ? H - ms - ms * 0.3 - 14 : 12 + ts + 16, r: ms * 0.36 }; }
+function monoAt(W, H) { const ts = Math.max(64, Math.min(96, Math.min(W, H) * 0.16)), ms = ts * 1.1, L = !!OPT.pickleft, e = edges(); return { L, ms, mx: L ? 14 + e.l : W - ms - 14 - e.r, my: L ? H - ms - ms * 0.3 - 14 : 12 + ts + 16 + e.t, r: ms * 0.36 }; }
 function drawPick(w, h, now) {
   if (!lastPick || !UI.MONO) return; const i = lastPick.info, m = og.mods[i.model]; if (!m) return; const cw = hudc.clientWidth, ch = hudc.clientHeight, US = uiScale(cw, ch), q = monoAt(cw / US, ch / US), k = US * w / cw, r = Math.ceil(q.r * k), x = Math.round((q.mx + q.ms / 2) * k), y = Math.round(h - (q.my + q.ms / 2) * k);
   gl.enable(gl.SCISSOR_TEST); gl.scissor(x - r, y - r, 2 * r, 2 * r); gl.viewport(x - r, y - r, 2 * r, 2 * r); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.colorMask(false, false, false, false); flatDraw(1, 0, 0, 1, 1, -0.9999, [0, 0, 0, 1]); gl.colorMask(true, true, true, true); flatDraw(0, 0, 0, 1, 1, 0.9999, [0.6, 0.6, 0.6, 1]);
@@ -704,7 +704,7 @@ function tekPopup(W, H) {
 function tekHud(W, H, gs) {
   if (!(MODE === 'extra' && EXG === 2) || !UI.EXTEK) return;
   const cnt = EX.tek ? EX.tek.slice() : [0, 0, 0, 0, 0, 0];
-  const rh = Math.max(16, gs * 0.17), x0 = 10, y0 = gs * 0.64 + gs * 0.26 + 26, colW = rh * 3.3;
+  const rh = Math.max(16, gs * 0.17), x0 = 10 + edges().l, y0 = gs * 0.64 + gs * 0.26 + 26, colW = rh * 3.3;
   for (let k = 0; k < 6; k++) {
     const col = k < 3 ? 0 : 1, row = k % 3, x = x0 + col * colW, y = y0 + row * rh * 1.05, ic = TEK_ICON[k], iw = ic[2] - ic[0], ih = ic[3] - ic[1], sc = rh * 0.9 / 40;
     hx.drawImage(UI.EXTEK, ic[0], ic[1], iw, ih, x + (rh * 0.9 - iw * sc) / 2, y + (rh * 0.9 - ih * sc) / 2, iw * sc, ih * sc);
@@ -714,7 +714,7 @@ function tekHud(W, H, gs) {
 // Pac-Man maze map. The art for it was not found, so this draws the walkways from the maze table (north up, the ball facing +z at yaw 0), with the dots, the ghosts and Pac-Man. Position and look are guesses
 function pacMap(W, H, gs) {
   if (!(MODE === 'extra' && EXG === 1) || !MAZE || !PAC) return;
-  const N = MAZE.nodes, sz = Math.min(150, W * 0.3), pad = 6, sx = (sz - 2 * pad) / 300, x0 = 10, y0 = gs * 0.64 + gs * 0.26 + 52, X = x => x0 + pad + (x + 150) * sx, Z = z => y0 + pad + (150 - z) * sx;
+  const N = MAZE.nodes, sz = Math.min(150, W * 0.3), pad = 6, sx = (sz - 2 * pad) / 300, x0 = 10 + edges().l, y0 = gs * 0.64 + gs * 0.26 + 52, X = x => x0 + pad + (x + 150) * sx, Z = z => y0 + pad + (150 - z) * sx;
   hx.save(); hx.globalAlpha = 0.8; hx.fillStyle = '#000b'; hx.fillRect(x0, y0, sz, sz); hx.strokeStyle = '#3aa0ff'; hx.lineWidth = 2; hx.beginPath();
   for (const e of MAZE.edges) { hx.moveTo(X(N[e[0]][0]), Z(-N[e[0]][1])); hx.lineTo(X(N[e[1]][0]), Z(-N[e[1]][1])); }
   hx.stroke(); hx.fillStyle = '#ffd890';
@@ -730,6 +730,7 @@ function galBanner(W, H) {
 }
 // One HUD scale for everything drawn on the HUD canvas and for the page buttons (--us, --gs): 1 up to a 700 px short side (phones and iPads keep the sizes they had), then it grows with the window, so a desktop window gets a bigger clock, rolled-up window and size gauge
 const uiScale = (w, h) => Math.max(1, Math.min(2.4, Math.min(w, h) / 700));
+const edges = () => { const k = uiScale(hudc.clientWidth, hudc.clientHeight); return { l: KSafe.l / k, r: KSafe.r / k, t: KSafe.t / k }; };   // the part of the screen beside a phone's camera, in HUD units. Only the pictures that sit in a corner (gauge, earth) go into it
 function syncUiScale() { if (!document.documentElement || !document.documentElement.style || !window.innerWidth) return; const w = window.innerWidth, h = window.innerHeight, us = uiScale(w, h), r = document.documentElement.style; r.setProperty('--us', us.toFixed(3)); r.setProperty('--gs', Math.round(us * Math.max(120, Math.min(190, Math.min(w, h) / us * 0.3))) + 'px'); }
 if (window.addEventListener) window.addEventListener('resize', syncUiScale); syncUiScale();
 // The shocked picture has no diving gear. The goggles and the snorkel come from the first scuba head, on the player's device: everything blue in it and the mouthpiece, turned a little to sit on this face. Two rows of skin under the mouthpiece cover the end of his open mouth
@@ -748,7 +749,7 @@ function drawHud0(dpr) {
   if (hudc.width !== Math.floor(cw * dpr) || hudc.height !== Math.floor(ch * dpr)) { hudc.width = Math.floor(cw * dpr); hudc.height = Math.floor(ch * dpr); }
   hx.setTransform(dpr, 0, 0, dpr, 0, 0); hx.clearRect(0, 0, cw, ch); hx.setTransform(dpr * US, 0, 0, dpr * US, 0, 0);
   if (!G.ready || !S) return;
-  galBanner(W, H); tekPopup(W, H);
+  galBanner(W, H); tekPopup(W, H); const edge = edges();
   const gs = Math.max(120, Math.min(190, Math.min(W, H) * 0.3));
   // size gauge (FUN_00031568): the green back gear (GiSIZEB) and the rainbow front gear (GiSIZEF) are both scaled from the screen corner by s = 0.3 + 0.7 * min(1.5, (diameter - start) / (goal - start)), and pulse against each other:
   // back * (1 + 0.05 sin a), front * (1 - 0.05 sin a), where a steps by 45 degrees every 3 frames (24 frame cycle). Which of the two takes the plus sign is a guess (the back one is drawn first); gs is the full size
@@ -758,12 +759,12 @@ function drawHud0(dpr) {
   if (UI.SIZEF && MODE !== 'exact') { const w = gs * gsc * (1 - pul); hx.drawImage(UI.SIZEF, 0, 0, w, w); }
   hx.restore(); tekHud(W, H, gs); pacMap(W, H, gs);
   // size number
-  const nh = gs * 0.26; if (MODE !== 'exact') { const n = MODE === 'extra' && EXG === 1 && OPT.pachud ? String(pacRemain()) : fmtDiamHud(S.diam); stamp('size', n, 0, gs * 0.64 - 8, nh * 9 + 20, nh + 16, () => { hx.shadowColor = '#000a'; hx.shadowBlur = 4; drawNum(n, 10, 8, nh, 'NUMW'); }); }   // Exact Size: the size is the puzzle, so it is not shown
+  const nh = gs * 0.26; if (MODE !== 'exact') { const n = MODE === 'extra' && EXG === 1 && OPT.pachud ? String(pacRemain()) : fmtDiamHud(S.diam); stamp('size', n, edge.l, gs * 0.64 - 8, nh * 9 + 20, nh + 16, () => { hx.shadowColor = '#000a'; hx.shadowBlur = 4; drawNum(n, 10, 8, nh, 'NUMW'); }); }   // Exact Size: the size is the puzzle, so it is not shown
   // goal marker text
   { const gf = Math.round(gs * 0.078), l1 = MODE === 'extra' ? exHud() : !OPT.modetext ? '' : MODE === 'exact' || MODE === 'story' ? tr('Goal') + ': ' + (MODE === 'story' && S.targetLabel ? S.targetLabel : fmtDiam(S.goal)) : modeTxt(), l2 = MODE !== 'extra' && OPT.modetext ? tr('Objects') + ': ' + S.picked : '';   // the counter is back, under the goal
-    if (l1 || l2) stamp('goal', l1 + '|' + l2, 0, gs * 0.64 + (MODE === 'exact' ? gf : nh + gf * 1.25) - gf * 1.5, Math.min(W, gf * 34), gf * 3.4, () => { hx.fillStyle = '#fff'; hx.font = `${gf}px KRound, "Arial Rounded MT Bold", system-ui, sans-serif`; hx.shadowColor = '#000'; hx.shadowBlur = 3; hx.fillText(l1, 12, gf * 1.5); if (l2) hx.fillText(l2, 12, gf * 2.8); }); }
+    if (l1 || l2) stamp('goal', l1 + '|' + l2, edge.l, gs * 0.64 + (MODE === 'exact' ? gf : nh + gf * 1.25) - gf * 1.5, Math.min(W, gf * 34), gf * 3.4, () => { hx.fillStyle = '#fff'; hx.font = `${gf}px KRound, "Arial Rounded MT Bold", system-ui, sans-serif`; hx.shadowColor = '#000'; hx.shadowBlur = 3; hx.fillText(l1, 12, gf * 1.5); if (l2) hx.fillText(l2, 12, gf * 2.8); }); }
   // timer, as in the original: the white digit is the minutes left rounded up, 03 for the first minute of a 3 minute stage, read from the Pac-Man and John's Room Time Attack videos): minutes left in white beside a clock whose needle sweeps once a minute. The last minute turns red and counts seconds
-  const inf = !isFinite(S.timeLimit), el = tFrame() / KSim.FPS, left = inf ? el : Math.max(0, S.timeLimit - el), ts = Math.max(64, Math.min(96, Math.min(W, H) * 0.16)), tx = W - ts - 12, ty = 12;
+  const inf = !isFinite(S.timeLimit), el = tFrame() / KSim.FPS, left = inf ? el : Math.max(0, S.timeLimit - el), ts = Math.max(64, Math.min(96, Math.min(W, H) * 0.16)), tx = W - ts - 12 - edge.r, ty = 12 + edge.t;
   const lastMin = !inf && left <= 60, face = lastMin ? UI.TIMERH : UI.TIMER;
   const showTimer = MODE !== 'exact' && MODE !== 'eternal' && !(MODE === 'extra' && EXG === 3);   // no clock in Exact Size and Eternal
   if (face && showTimer) hx.drawImage(face, tx, ty, ts, ts);
@@ -777,7 +778,7 @@ function drawHud0(dpr) {
     pickDots(mx + ms / 2, my + ms / 2, ms * 0.5, W, H);
     hx.drawImage(UI.MONO, mx, my, ms, ms);
     hx.save(); hx.beginPath(); hx.arc(mx + ms / 2, my + ms / 2, r, 0, Math.PI * 2); hx.globalCompositeOperation = 'destination-out'; hx.fill(); hx.restore();   // the object itself is in the 3D picture behind (drawPick)
-    { const f = Math.round(ms * 0.19), w = Math.min(W, ms * 5); stamp('pick', lastPick.label + L, L ? 0 : W - w, my + ms + ms * 0.2 - f * 1.4, w, f * 2.2, () => { hx.font = `bold ${f}px system-ui, sans-serif`; hx.textAlign = L ? 'left' : 'right'; hx.fillStyle = '#fff'; hx.shadowColor = '#000'; hx.shadowBlur = 4; hx.fillText(lastPick.label, L ? 8 : w - 8, f * 1.4); }); }
+    { const f = Math.round(ms * 0.19), w = Math.min(W, ms * 5); stamp('pick', lastPick.label + L, L ? edge.l : W - w - edge.r, my + ms + ms * 0.2 - f * 1.4, w, f * 2.2, () => { hx.font = `bold ${f}px system-ui, sans-serif`; hx.textAlign = L ? 'left' : 'right'; hx.fillStyle = '#fff'; hx.shadowColor = '#000'; hx.shadowBlur = 4; hx.fillText(lastPick.label, L ? 8 : w - 8, f * 1.4); }); }
   }
   // prince in the bottom right corner over the earth, like the original (GiOUJI frames: walk cycle, idle, running when dashing or braking)
   if (UI.EARTH && UI.OUJI) {
@@ -797,7 +798,7 @@ function drawHud0(dpr) {
     if (!shock && gearOn() && UI.OUJI2) { const lean = !OPT.classic && fc === 3 && fw, [sx, sy] = OPT.classic ? [24, 10] : SCUBA[fr]; hx.drawImage(UI.OUJI2, 2 + 72 * (lean ? fw - 1 : fc), 2 + 72 * (lean ? 3 : fw), 70, 70, ux + sx * uk, uy + sy * uk, 70 * uk, 70 * uk); }   // in water: the scuba head (GiOUJI2, cells at 1 + 36 col, 1 + 36 row, table 0x878ac), always 12 right and 5 down of the cell (0x33d58). That is up to 5 pixels off, and leaning he has none: outside Classic each head sits where it fits his own, and the two leaning heads of the sheet are used
   }
   // touch stick: drawn where it is held, and parked at the lower left on touch screens while idle
-  { const p = pads.S, coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches && !(document.body.classList.contains('noscreen') && !OPT.keeptouch); if (p || coarse) { const ps = 150, bx = p ? p.ox : ps * 0.75 + 14, by = p ? p.oy : ch - ps * 0.75 - 18;
+  { const p = pads.S, coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches && !(document.body.classList.contains('noscreen') && !OPT.keeptouch); if (p || coarse) { const ps = 150, bx = p ? p.ox : ps * 0.75 + 14 + KSafe.l, by = p ? p.oy : ch - ps * 0.75 - 18;
     hx.save(); hx.scale(1 / US, 1 / US); hx.globalAlpha = p ? 0.9 : 0.5; if (UI.PAD) { const rs = ps * 110 / 128; hx.drawImage(UI.PAD, 0, 0, 110, 110, bx - rs / 2, by - rs / 2, rs, rs); }   // the ring fills 110 of the picture's 128 pixels
     let kx = 0, ky = 0; if (p) { kx = p.x - p.ox; ky = p.y - p.oy; const R0 = (qs.get('ctl') === 'stick' || qs.get('ctl') === 'tank') ? PAD_R : padR() * 2, m = Math.hypot(kx, ky); if (m > R0) { kx *= R0 / m; ky *= R0 / m; } kx *= 0.6; ky *= 0.6; }
     if (UI.PADC) hx.drawImage(UI.PADC, bx + kx - 32, by + ky - 32, 64, 64); hx.restore(); } }
@@ -815,6 +816,11 @@ function easyLines() {
   if (presetNow() !== 'easy' || !S.won) return null; const t = ((window.KKo && KText.lang === 'ko' ? KKo.easy : EASYTXT[(window.KText && KText.lang) || 'en']) || EASYTXT.en)[MODE]; if (!t) return null;
   easyLast = easyLast < 0 ? Math.floor(Math.random() * t.length) : (easyLast + 1) % t.length; return t[easyLast];
 }
+// The result card appears with all its pictures at once. Until they are unpacked it stays invisible over black (not opacity 0: some browsers then leave them packed)
+function resIn() {
+  const b = $('rbox'), two = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); $('res').style.display = 'block'; if (!(window.KData && KData.pics) || typeof requestAnimationFrame !== 'function') return Promise.resolve();
+  b.style.opacity = '.001'; return Promise.race([Promise.resolve().then(() => KData.pics($('res'))).then(two), new Promise(r => setTimeout(r, 3000))]).catch(() => { }).then(() => { b.style.opacity = ''; });
+}
 // End of a run: the King comments in his own words (STRING.dat). The rules below are the original's own (FUN_00041520)
 function showResult() {
   resShown = true; $('bStop').style.display = 'none'; const KT = window.KText; if (!KT) return; saveRecord(); saveAlbum();
@@ -830,12 +836,12 @@ function showResult() {
   if (S.won && !said) names.unshift({ story: 'STORY_END', timeattack: 'TIME_END', exact: 'SIZE_END', eternal: 'ETER_END', extra: 'TIME_END' }[MODE], 'END_COM');   // the success path (FUN_00033544 > FUN_00033620) plays the mode's own two-line goodbye, then END_COM ("Royal Rainbow!", FUN_0004014c right after the goodbye) before the result; the failure path (FUN_0003342c) goes straight to STORY_FAIL
   const endN = S.won && !said ? KT.pages([names[0], names[1]], v).length : 0, pages = KT.pages(names, v);
   const fPage = [].concat(...names.map(n => Array.isArray(n) ? n : KT.group(n))).map(t => /(^|\n)F[1-9]/.test(t)); let res01 = false;   // the F1 line marker sets the dialog's value at +0x18; the result scene plays res_01 once, the first time that value is non-zero (FUN_000419c8)
-  $('res').style.display = 'block'; $('rRetry').style.display = $('rMenu').style.display = 'none';
+  const shown = resIn(); $('rRetry').style.display = $('rMenu').style.display = 'none';
   { const sc = $('rScore'), ln = []; if (MODE === 'extra') { ln.push(EX.score + ptUnit()); if (EXG !== 3) ln.push(KT.fmtTime(tFrame() / KSim.FPS)); if (EXG !== 1) ln.push(fmtDiam(endDiam())); ln.push(String(S.picked)); } else { if (MODE === 'story') ln.push(KT.fmtTime(elapsed)); ln.push(fmtDiam(endDiam())); if (MODE === 'exact') ln.push('(' + fmtDiam(S.goal) + ')'); ln.push(String(S.picked)); }   // the final score on the result screen: size, time, and the object total below it. Extra stages: score, time (not in Galaga), size (not in Pac-Man), and objects, read from the three videos
     sc.textContent = ''; for (const t of ln) { const d = document.createElement('div'); d.textContent = t; sc.appendChild(d); } sc.style.display = 'none'; }
   resLook(!S.won ? 'bad' : MODE === 'extra' ? 'extra' : 'win');
   const done = () => { $('rRetry').textContent = tr('Retry'); $('rRetry').style.display = $('rMenu').style.display = 'block'; };
-  if (dlgRes) dlgRes.stop(); dlgRes = null; const talkNow = () => { if (!resShown) return; $('rDlg').style.visibility = ''; dlgRes = KT.dialog($('rDlg'), pages, done, i => { if (fPage[i] && !res01) { res01 = true; KSnd.se('KD_SE_res_01'); } if (S.won && (fPage[i] || !fPage.includes(true) || i === pages.length - 1 || (MODE === 'extra' && i >= endN))) $('rScore').style.display = 'block';   /* no numbers on Game Over, as in the original (video TZwm489i73g) */ if (S.won && i === endN) { if (!said) KSnd.se('KD_SE_res_00'); setTimeout(() => { if (resShown) KSnd.bgm('KD_BGM_04'); }, said ? 0 : 2600); } }); }; if (S.won) talkNow(); else setTimeout(talkNow, 600);   // success: res_00 once the end dialog is over
+  if (dlgRes) dlgRes.stop(); dlgRes = null; const talkNow = () => { if (!resShown) return; $('rDlg').style.visibility = ''; dlgRes = KT.dialog($('rDlg'), pages, done, i => { if (fPage[i] && !res01) { res01 = true; KSnd.se('KD_SE_res_01'); } if (S.won && (fPage[i] || !fPage.includes(true) || i === pages.length - 1 || (MODE === 'extra' && i >= endN))) $('rScore').style.display = 'block';   /* no numbers on Game Over, as in the original (video TZwm489i73g) */ if (S.won && i === endN) { if (!said) KSnd.se('KD_SE_res_00'); setTimeout(() => { if (resShown) KSnd.bgm('KD_BGM_04'); }, said ? 0 : 2600); } }); }; if (S.won) shown.then(talkNow); else setTimeout(talkNow, 600);   // success: res_00 once the end dialog is over
   $('res').onclick = e => { if (dlgRes && !$('rDlg').contains(e.target) && !e.target.closest('button') && $('rRetry').style.display !== 'block') dlgRes.next(); };   // a tap anywhere goes on
   failSnd = !S.won;   // over_01 now, then the thunder of badStart, with the flash
 }
@@ -1036,9 +1042,9 @@ function drawToast() {
   const cv = $('hud'), x = cv.getContext('2d'), cw = cv.clientWidth, ch = cv.clientHeight;   // plain pixels: drawHud leaves the canvas scaled by the pixel ratio, so the canvas size in device pixels made everything twice too big on an iPad
   if (toast.face && UI.KFACE) {
     const e = (toast.t0 - toast.t) / 30, left = toast.t / 30, cl = v => Math.max(0, Math.min(1, v)), u = Math.min(cw / 480, ch / 320), n = Math.floor((e - TOASTX / 30) * 15), len = toast.text.length;
-    x.save(); x.scale(u, u); x.shadowBlur = 0; const out = cl(left / 0.35); kingBlob(x, 46, 73, e, cl(e / 0.4) * out); kingFace(x, 46, 35, cl((e - 0.4) / 0.4) * out, false);
+    x.save(); x.translate(KSafe.l, KSafe.t); x.scale(u, u); x.shadowBlur = 0; const out = cl(left / 0.35); kingBlob(x, 46, 73, e, cl(e / 0.4) * out); kingFace(x, 46, 35, cl((e - 0.4) / 0.4) * out, false);
     const ba = cl((e - 1.1) / 0.4) * cl((left - 0.35) / 0.2); if (ba > 0) {
-      const fs = 13, lh = 16; x.font = `${fs}px KRound, "Arial Rounded MT Bold", system-ui, sans-serif`; const maxW = Math.max(120, cw / u - 170 - 70), { rows: lines, w } = wrapKept(x, toast.text, maxW);
+      const fs = 13, lh = 16; x.font = `${fs}px KRound, "Arial Rounded MT Bold", system-ui, sans-serif`; const maxW = Math.max(120, (cw - KSafe.l - KSafe.r) / u - 170 - 70), { rows: lines, w } = wrapKept(x, toast.text, maxW);
       const bw = Math.max(140, w) + 20, bh = Math.max(67, lines.length * lh + 14), bx = 160, by = 47; x.globalAlpha = ba; x.fillStyle = 'rgba(148,192,232,.8)'; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 8) : x.rect(bx, by, bw, bh); x.fill();
       x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.shadowColor = '#12284ecc'; x.shadowBlur = 2 * u; x.shadowOffsetY = u; let k = Math.max(0, n); lines.forEach((l, i) => { x.fillText(l.slice(0, Math.max(0, k)), bx + 10, by + bh / 2 + (i - (lines.length - 1) / 2) * lh); k -= l.length + 1; });
     }
@@ -1050,9 +1056,16 @@ function drawToast() {
 
 function tFrame() { return MODE === 'extra' && EXG === 2 && EX && EX.freezeF !== undefined ? EX.freezeF : S.frame; }   // Kuma: the timer stops when the Heihachi statue is touched
 addEventListener('pagehide', () => { G.ready = false; play = og = mg = ou = ball = S = null; });   // the browser may keep this page for the Back button; it keeps nothing big (audio.js lets the pictures and sounds go)
+// How many pictures a second the browser shows, beside the Pause button, new twice a second. An option, off at first
+const fpsC = { n: 0, t: 0, el: null };
+function fpsTick(now) {
+  if (!OPT.fps) { if (fpsC.el) { fpsC.el.remove(); fpsC.el = null; } fpsC.t = 0; return; }
+  if (!fpsC.el) { fpsC.el = document.createElement('div'); fpsC.el.id = 'fps'; document.body.append(fpsC.el); } if (!fpsC.t) { fpsC.t = now; fpsC.n = 0; return; }
+  fpsC.n++; if (now - fpsC.t >= 500) { fpsC.el.textContent = Math.round(fpsC.n * 1000 / (now - fpsC.t)) + ' FPS'; fpsC.t = now; fpsC.n = 0; }
+}
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!G.ready) return;
+  if (!G.ready) return; fpsTick(now);
   const dt = Math.min((now - last) / 1000, 0.25); if (!paused && !talk && !kin && dt < 0.25) autoRes(now - last); last = now; last_dt = dt;
   if (paused || talk) { acc = 0; toastVoice(false); if (warp && KSnd.talk) KSnd.talk(false); return; }
   helpStep(dt); lookStep(dt); if (lastPick && (lastPick.t += dt) > 3.5) lastPick = null;   // the window goes 3.5 s after the last pickup, at once (seven times in the video 21gYIvH6-7E)
@@ -1351,7 +1364,7 @@ function kingTalk(idx, done) {
   const KT = window.KText; if (!KT) { done(); return; }
   if (KINGTALK) { const c = KT.group('START_COM'); kinOpen({ pages: KT.pages([[KT.group('START_GAME')[idx] || ''].concat(idx === 7 ? c.slice(13, 15) : c.slice(15, 17))]), done }); return; }   // stage 2 warns about the beam, stage 3 is the last one: each block of START_COM3 ends with the '$' marker
   resLook('old');
-  talk = true; $('rRetry').style.display = $('rMenu').style.display = 'none'; $('res').style.display = 'block'; $('rScore').style.display = 'none';
+  talk = true; $('rRetry').style.display = $('rMenu').style.display = 'none'; resIn(); $('rScore').style.display = 'none';
   const pages = KT.pages([[KT.group('START_GAME')[idx] || '']]);
   if (dlgRes) dlgRes.stop();
   dlgRes = KT.dialog($('rDlg'), pages, () => { dlgRes.stop(); $('res').style.display = 'none'; talk = false; done(); });

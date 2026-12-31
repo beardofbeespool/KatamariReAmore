@@ -120,7 +120,7 @@ Each preset is a set of switches, and you can change any of them in Options, in 
 | Combo for any three tricks | Kuma: any three tricks show the combo picture | on | off | on |
 | No harm | Pac-Man: ghosts don't stun you or cost points. Galaga: bullets don't knock anything off | off | off | on |
 
-Lighting, textures, volume, rumble, and always showing the touch buttons are in the options too. The language is on the title screen, and in the options on the UI Display page.
+Lighting, textures, volume, rumble, an FPS counter, and always showing the touch buttons are in the options too. The language is on the title screen, and in the options on the UI Display page.
 
 ## Run it locally
 

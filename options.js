@@ -1,6 +1,17 @@
 // The options, kept in this browser (kam_opt, kam_set): the switches, the presets, and what older saved settings turn into. Shared by game.html and menu.html
 'use strict';
 // Optional improvements (default off, the original behaviour stays the default). Saved in the browser; changed from the pause menu.
+// The picture fills the whole screen of a phone, also beside the camera. What has to stay clear of it (numbers, buttons) keeps this far from the edges, in CSS pixels: KSafe.l, r, and t, and --sl, --sr, and --st in the style sheets.
+// Some browsers tell this only to the outer page, so inside play.html that one is asked too
+const KSafe = (() => {
+  const v = { l: 0, r: 0, t: 0 }, ask = w => { try { const d = w.document, e = d.createElement('div'); e.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)'; d.body.append(e); const c = w.getComputedStyle(e), n = k => parseFloat(c[k]) || 0, q = [n('paddingLeft'), n('paddingRight'), n('paddingTop')]; e.remove(); return q; } catch (e) { return [0, 0, 0]; } };
+  function read() {
+    if (typeof document === 'undefined' || !document.body || !document.documentElement || !document.documentElement.style) return false; const a = ask(window), b = window.parent !== window ? ask(window.parent) : a, q = a.map((x, i) => Math.max(x, b[i]) || 0), was = [v.l, v.r, v.t]; [v.l, v.r, v.t] = q;
+    ['--sl', '--sr', '--st'].forEach((k, i) => document.documentElement.style.setProperty(k, q[i] + 'px')); return q.some((x, i) => x !== was[i]);
+  }
+  read(); const late = () => { read(); setTimeout(() => { if (read()) dispatchEvent(new Event('resize')); }, 350); };   // after a turn some phones tell the new edges a moment later
+  if (window.addEventListener) { window.addEventListener('resize', e => { if (e.isTrusted) late(); }); window.addEventListener('orientationchange', late); } return v;
+})();
 const OPT = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('kam_opt') || '{}') || {}; } catch (e) {} return o; })();
 if (!OPT.mig1222) { OPT.mig1222 = 1; OPT.ballflat = true; }   // the original draws the ball core unlit (Big City Story video nJTY_2nk_MY: the same bright pink on every side while the objects on it are shaded), so it is on once for everybody, Classic included
 if (OPT.far === undefined) OPT.far = true;   // long draw distance is the default: videos of the original show no distance clipping. The switch turns it off.

@@ -135,6 +135,8 @@ static const char *const KLANG[][7] = {
   { "Records save to Amore", "Les records comptent pour Amore", "Rekorde zählen für Amore", "I record valgono per Amore", "Los récords cuentan para Amore", "記録は「アモーレ」に残ります", "기록은 아모레에 저장" },
   { "Rolling", "Jeu", "Rollen", "Gioco", "Rodar", "ころがし", "굴리기" },
   { "View", "Vue", "Ansicht", "Vista", "Vista", "見た目", "화면" },
+  { "FPS counter", "Compteur de FPS", "FPS-Anzeige", "Contatore FPS", "Contador de FPS", "FPS表示", "FPS 표시" },
+  { "Frames per second", "Images par seconde", "Bilder pro Sekunde", "Fotogrammi al secondo", "Fotogramas por segundo", "1秒間のフレーム数", "초당 프레임 수" },
   { "UI Display", "Affichage", "Anzeige", "Interfaccia", "Interfaz", "画面表示", "화면 표시" },
   { "Controls", "Commandes", "Steuerung", "Comandi", "Controles", "操作", "조작" },
   { "Sound", "Son", "Ton", "Suono", "Sonido", "サウンド", "소리" },

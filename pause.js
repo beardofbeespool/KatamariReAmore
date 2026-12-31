@@ -7,7 +7,7 @@ const PM = (() => {
   const PAGES = [
     ['Rolling', [['climbfast', 'Climb faster'], ['climb', 'Climb straight up', 'No sliding sideways on walls'], ['refill', 'Dash refills', 'When you stop dashing'], ['dashinf', 'Endless dash'], ['nocrumble', 'Nothing falls off', 'When you crash'], ['convfast', 'Objects sink in faster'], ['minute', 'Extra minute', 'From the next restart'], ['settle', 'Calm start', 'No drop or bounce on big stages'], ['gatepass', 'Open first gateway', 'Space Colony'], ['royalwarp', 'Royal Warp', 'The King says sorry when you fall off']]],
     ['View', [['wide', 'Wide view'], ['far', 'See far', 'Nothing disappears in the distance'], ['light', 'Lighting'], ['tex', 'Textures'], ['ballflat', 'Flat light on the ball'], ['cutout', 'See-through view', 'When something blocks the ball'], ['cutbig', 'Bigger see-through opening']]],
-    ['UI Display', [...(MENU ? [['lang', 'Language']] : []), ['pickleft', 'Last object at bottom left'], ['dots', 'Dotted line to the last object'], ['bkclock', 'Katamari Damacy clock', 'The hand turns once a minute'], ['modetext', 'Mode text', 'Under the size'], ['sizeroll', 'Sizes in the Collection', 'How big to be to roll it up']]],
+    ['UI Display', [...(MENU ? [['lang', 'Language']] : []), ['pickleft', 'Last object at bottom left'], ['dots', 'Dotted line to the last object'], ['bkclock', 'Katamari Damacy clock', 'The hand turns once a minute'], ['modetext', 'Mode text', 'Under the size'], ['sizeroll', 'Sizes in the Collection', 'How big to be to roll it up'], ['fps', 'FPS counter', 'Frames per second']]],
     ['Controls', [['keys', 'Keys and Buttons', 'Keyboard, mouse, and gamepad'], ['rumble', 'Rumble', 'Gamepad'], ['kbsmooth', 'Smooth keyboard steering'], ['keeptouch', 'Always show touch buttons']]],
     ['Sound', [['sound', 'Sound'], ['music', 'Music'], ['sfx', 'Sound effects'], ['quiet', 'Repeating object sounds', '', true]]],
     ['Modes', [['perfect', 'Easier Perfect', 'Exact Size within 1 percent'], ['pachud', 'Dots left', 'Pac-Man'], ['combo3', 'Combo for any three tricks', 'Kuma'], ['safe', 'No harm', 'Pac-Man ghosts and Galaga bullets']]],
@@ -113,7 +113,7 @@ const PM = (() => {
     size();
   }
   // one unit for everything: the menu is 39 units wide and 33.5 high on a wide screen, 30 by 44 on a tall one
-  function size() { const w = innerWidth, h = innerHeight, tall = h > w; root.classList.toggle('tall', tall); root.style.fontSize = Math.max(7, Math.min(28, tall ? w / 30 : w / 39, tall ? h / 44 : h / 33.5)).toFixed(2) + 'px'; }
+  function size() { const w = innerWidth - KSafe.l - KSafe.r, h = innerHeight - KSafe.t, tall = h > w; root.classList.toggle('tall', tall); root.style.fontSize = Math.max(7, Math.min(28, tall ? w / 30 : w / 39, tall ? h / 44 : h / 33.5)).toFixed(2) + 'px'; }
   addEventListener('resize', () => { if (paused) size(); });
   function open(s) { root.dataset.fresh = 1; from = {}; stack = [MENU ? 'options' : s ? 'ask' : 'main']; if (s) asked = s; draw(); root.style.display = 'flex'; document.body.classList.add('paused'); }
   function close() { paused = false; KSnd.duck(false); root.style.display = 'none'; root.replaceChildren(); stack = []; document.body.classList.remove('paused'); }

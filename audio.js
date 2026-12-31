@@ -104,7 +104,7 @@
   function showPrompt() {
     promptTimer = null; if (!started && root.KSnd.quiet && root.KSnd.quiet()) { hidePrompt(); promptTimer = setTimeout(showPrompt, 500); return; } if (started || muted || prompt || !root.document || !root.document.body) return;
     prompt = root.document.createElement('button'); prompt.className = 'sndTap'; prompt.textContent = root.KLang ? root.KLang.tr('Tap for sound') : 'Tap for sound';
-    prompt.style.cssText = 'position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:99;padding:8px 14px;border-radius:16px;border:0;background:rgba(0,0,0,.65);color:#fff;font:600 14px system-ui,sans-serif';
+    prompt.style.cssText = 'position:fixed;left:50%;top:calc(62px + var(--st, 0px));transform:translateX(-50%);z-index:99;padding:8px 14px;border-radius:16px;border:0;background:rgba(0,0,0,.65);color:#fff;font:600 14px system-ui,sans-serif';
     prompt.addEventListener('click', start); root.document.body.appendChild(prompt);
   }
   if (root.document && root.addEventListener) root.addEventListener('load', () => { promptTimer = setTimeout(showPrompt, 1500); });
