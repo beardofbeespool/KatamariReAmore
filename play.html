@@ -12,7 +12,8 @@
 <body>
 <script>
 // This page stays open and holds the sound (audio.js puts its context here) and the pictures of the menus (pack.js). The menus and the stages load inside it, so the one tap a browser asks for before it allows sound lasts until the page is closed
-window.KShell = { ctx: null };
+// The context is made by this page's own script. Made by a page inside, a browser may count it as that page's and close it with it
+window.KShell = { ctx: null, made: 0, make() { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.made++; return this.ctx = new C(); }, wake() { return this.ctx.resume(); } };
 const OWN = /^(menu|game|import)\.html(\?[\w=&.,%-]*)?$/, at = location.hash.slice(1), f = document.createElement('iframe');
 f.title = 'Katamari Re-Amore'; f.allow = 'autoplay; gamepad; fullscreen';
 f.onload = () => { try { const l = f.contentWindow.location, p = l.pathname.split('/').pop() + l.search; if (OWN.test(p)) history.replaceState(history.state, '', '#' + p); } catch (e) { } f.contentWindow.focus(); };   // the address follows, so a reload opens the same page

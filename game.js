@@ -124,6 +124,12 @@ async function getBuf(url, task, units) {   // units = how much of the progress 
   if (!window.KLoad || KD.has(url)) return KD.buf(url);
   let sent = 0; const b = await KLoad.fetchBuf(url, (d, t) => { const u = units * d / Math.max(t, 1); task.step(u - sent); sent = u; }); task.step(units - sent); return b;
 }
+// Whether a model has open edges: a side of a triangle that no other triangle runs along the other way. Such a model shows its inside somewhere, like the wall round the roof of a building
+function openEdges(blob, fv, m) {
+  const id = new Map(), E = new Set(), P = [0, 0, 0], at = k => { const o = (m.voff >> 2) + k * 8, s = Math.round(fv[o] * 1000) + ',' + Math.round(fv[o + 1] * 1000) + ',' + Math.round(fv[o + 2] * 1000); let n = id.get(s); if (n === undefined) id.set(s, n = id.size); return n; };
+  for (const q of m.subs) { const ix = new Uint16Array(blob, q.off, q.n); for (let i = 0; i + 2 < ix.length; i += 3) { for (let k = 0; k < 3; k++) P[k] = at(ix[i + k]); if (P[0] === P[1] || P[1] === P[2] || P[0] === P[2]) continue; for (let k = 0; k < 3; k++) E.add(P[k] * 65536 + P[(k + 1) % 3]); } }
+  for (const e of E) if (!E.has((e % 65536) * 65536 + Math.floor(e / 65536))) return true; return false;
+}
 async function loadGroup(stage, tag, task) {
   task = task || NOLOAD; const base = `data/${stage}/`;
   task.grow(5); const man = await KD.json(`${base}${tag}.json?v=13`); task.step(1);
@@ -134,7 +140,7 @@ async function loadGroup(stage, tag, task) {
   task.grow(man.tex.length); await Promise.all(man.tex.map(async n => { texs[n] = makeTex(await loadModelTex(`${base}tex/${n}.png`)); task.step(1); }));
   const mods = {}, fv = new Float32Array(blob, 0, blob.byteLength >> 2); for (const m of man.models) {   // how far each model reaches: from its own origin for the objects, from the middle of its box for the pieces of the map
     mods[m.name] = m; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let far = 0; for (const q of m.subs) { const ix = new Uint16Array(blob, q.off, q.n); for (let i = 0; i < ix.length; i++) { const o = (m.voff >> 2) + ix[i] * 8, x = fv[o], y = fv[o + 1], z = fv[o + 2]; far = Math.max(far, x * x + y * y + z * z); if (x < lo[0]) lo[0] = x; if (x > hi[0]) hi[0] = x; if (y < lo[1]) lo[1] = y; if (y > hi[1]) hi[1] = y; if (z < lo[2]) lo[2] = z; if (z > hi[2]) hi[2] = z; } }
-    m.reach = Math.sqrt(far); m.mid = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2); m.half = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
+    m.lo = lo; m.hi = hi; if (tag === 'obj') m.open = openEdges(blob, fv, m); m.reach = Math.sqrt(far); m.mid = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2); m.half = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2;
   }
   return { man, vbo, ibo, texs, mods, blob: tag === 'core' ? blob : null };
 }
@@ -350,6 +356,13 @@ $('bDash').addEventListener('pointerdown', e => { touchDash = true; lastKb = per
 
 // ---- drawing ----
 function bindGroup(g) { gl.bindBuffer(gl.ARRAY_BUFFER, g.vbo); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibo); }
+// An object with open edges is drawn a second time, only the insides, a little behind the outsides so that they never cover one. The original leaves the insides out, and so does Classic. Not with the camera in the object: it would look at its walls
+let camEye = null;
+function drawObj(m, mat) {
+  drawModel(og, m, mat); if (!m.open || OPT.classic || !camEye || CULLMODE === 'off') return;
+  const x = camEye[0] - mat[12], y = camEye[1] - mat[13], z = camEye[2] - mat[14], s = mat[0] * mat[0] + mat[1] * mat[1] + mat[2] * mat[2]; let out = false; for (let k = 0; k < 3; k++) { const v = (x * mat[k * 4] + y * mat[k * 4 + 1] + z * mat[k * 4 + 2]) / s; if (v < m.lo[k] || v > m.hi[k]) { out = true; break; } } if (!out) return;
+  gl.cullFace(gl.FRONT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 2); drawModel(og, m, mat); gl.disable(gl.POLYGON_OFFSET_FILL); gl.cullFace(gl.BACK);
+}
 // What the camera cannot see is not drawn: the six sides of its view, and a sphere against them
 let sides = null;
 function viewSides(vp) { if (!sides) sides = [0, 1, 2, 3, 4, 5].map(() => [0, 0, 0, 0]); for (let i = 0; i < 6; i++) { const q = sides[i], d = i & 1 ? -1 : 1, r = i >> 1; for (let k = 0; k < 4; k++) q[k] = vp[k * 4 + 3] + d * vp[k * 4 + r]; const n = Math.sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2]) || 1; for (let k = 0; k < 4; k++) q[k] /= n; } }
@@ -558,7 +571,7 @@ function drawScene(alpha) {
   const pj = M.persp(2 * Math.atan(near * Math.tan(Math.max(2 * Math.atan(Math.tan(24 * Math.PI / 180) * h / w), VIEWWIDE ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / 1.5) : 0) / 2)), w / h, Math.max(R * 0.03, 0.05), far);
   galMirror = GALCAM && !GALOLD; if (galMirror) pj[0] = -pj[0];
   if (GALCAM && GALOLD && !OPT.galshift_off) pj[9] = -0.19;   // Galaga: the picture sits 9.5 percent of the screen height higher (original video 136040 points: ball at 68 percent of the height, first ship row at 18; the port had 82 and 27)
-  const vp = M.mul(pj, M.look(eye, tgt, GALCAM && GALOLD && GALROLL() ? [0,-1,0] : [0,1,0]));
+  camEye = eye; const vp = M.mul(pj, M.look(eye, tgt, GALCAM && GALOLD && GALROLL() ? [0,-1,0] : [0,1,0]));
   gl.useProgram(P); gl.uniform1f(L.alpha, 1); gl.uniform1f(L.flat, 0); gl.uniform3f(L.light, LIGHTS[SET.light][1], LIGHTS[SET.light][2], LIGHTS[SET.light][3]); gl.uniformMatrix4fv(L.vp, false, vp); gl.uniform1i(L.tex, 0);
   gl.enableVertexAttribArray(L.pos); gl.enableVertexAttribArray(L.nrm); gl.enableVertexAttribArray(L.uv);
   { // see-through cutout (option, off by default): map and loose objects that are nearer the camera than the ball centre fade out round the ball on screen. The original has no such thing
@@ -572,7 +585,7 @@ function drawScene(alpha) {
   bindGroup(og);
   for (const o of S.objs) { if ((o.state !== 'map' && o.state !== 'fly') || o.stopped) continue; const an = S.info[o.n].anim; let m = og.mods[an ? an.frames[Math.floor((o.aph || 0) + oa * an.speed) % an.frames.length] : o.model] || og.mods[o.model]; if (!m) continue;   // flip-book monos
     let sc = o.sc !== undefined ? o.sc : 1; if (o.born !== undefined) { const d = Math.hypot(o.pos[0] - pos[0], o.pos[2] - pos[2]); const k = (S.frame + oa - o.born - Math.min(d / 40, 24)) / 10; if (k <= 0) continue; if (k < 1) { const c = 1.70158, x = k - 1; sc = 1 + (c + 1) * x * x * x + c * x * x; } }   // grow in over ~0.35 s, nearer ones first
-    const p0 = o.d0 && o.state === 'map' ? o.d0 : o.ppos, p1 = p0 === o.d0 && p0 ? o.d1 : o.pos; let at = o.pos; if (p0) { at = AT; for (let q = 0; q < 3; q++) at[q] = p0[q] + (p1[q] - p0[q]) * oa; } if (seen(at, m.reach * sc)) drawModel(og, m, M.fromR3(o.state === 'fly' && o.spin && o.ppos ? turned(o.rot, o.spin.ax, -(1 - oa) * o.spin.w) : o.rot, at, sc)); }
+    const p0 = o.d0 && o.state === 'map' ? o.d0 : o.ppos, p1 = p0 === o.d0 && p0 ? o.d1 : o.pos; let at = o.pos; if (p0) { at = AT; for (let q = 0; q < 3; q++) at[q] = p0[q] + (p1[q] - p0[q]) * oa; } if (seen(at, m.reach * sc)) drawObj(m, M.fromR3(o.state === 'fly' && o.spin && o.ppos ? turned(o.rot, o.spin.ax, -(1 - oa) * o.spin.w) : o.rot, at, sc)); }
   full();
   // water ripples: the engine draws the GiFx02 quad (100 cm, flat) at the water point with depth test GL_ALWAYS (FUN_00034d58). Lighting state, blend mode and draw order are guesses: unlit, normal alpha blend, before the ball
   if (S.ripples && S.ripples.length) {
@@ -596,7 +609,7 @@ function drawScene(alpha) {
   for (const o of (blink || (MODE === 'extra' && EXG === 1) ? [] : S.attached)) {   // Pac-Man eats what it picks up: nothing is drawn on its model
     const an = S.info[o.n].anim, m = og.mods[an ? an.frames[Math.floor((o.aph || 0) + oa * an.speed * 3) % an.frames.length] : o.model] || og.mods[o.model]; if (!m) continue;   // stuck monos animate at three times the speed
     const l = o.lpos, a = ballR, b = o.lrot; for (let i = 0; i < 3; i++) AT[i] = bpos[i] + (a[i*3] * l[0] + a[i*3+1] * l[1] + a[i*3+2] * l[2]);
-    if (!seen(AT, m.reach)) continue; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R9[i*3+j] = a[i*3] * b[j] + a[i*3+1] * b[3+j] + a[i*3+2] * b[6+j]; drawModel(og, m, objMat(R9, AT));
+    if (!seen(AT, m.reach)) continue; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R9[i*3+j] = a[i*3] * b[j] + a[i*3+1] * b[3+j] + a[i*3+2] * b[6+j]; drawObj(m, objMat(R9, AT));
   }
   // prince, behind the ball (placement, scale, walk cycle order and which way the model faces are guesses)
   if (ou && !blink && S.diam < 100 && (cam.L === undefined || cam.L > R * 3.5)) {   // hidden if the clipped camera is right on top of it
@@ -866,6 +879,7 @@ function kingBlob(x, cx, cy, t, flow) {
 function kingFace(x, cx, y, a, open) { if (a > 0 && UI.KFACE) { x.save(); x.globalAlpha = a; x.drawImage(UI.KFACE, open ? 64 : 0, 0, 64, 118, cx - 19.2, y, 38.5, 71); x.restore(); } }   // the mouth only opens for the rainbow, it does not move while he talks (same video)
 const KINGTALK = !!qs.get('king') && !!window.KText;   // the menu asks for it; a direct stage link starts at once
 let kin = null, kinDone = false, kinDlg = null;
+KSnd.quiet = () => !(window.KPad && KPad.state.connected) && (!G.ready || !!kin || resShown);   // no button for the sound here: the King’s talk and the results are tapped anyway (a gamepad’s buttons do not count for the browser)
 const RBCOL = ['#ff0000', '#f7941d', '#ffe600', '#00ff00', '#0000ff', '#662d91', '#ff00ff'];
 function kinOpen(o) { kin = Object.assign({ t: 0, ph: 'in', p: 0, flow: 0, face: 0, rb: 0, blk: 0 }, o); document.body.classList.add('kin'); $('kin').style.display = 'block'; $('kinDlg').style.display = $('kinTg').style.display = 'none'; touchDash = touchFlip = false; for (const k in keys) keys[k] = false; }
 function kinClose() { if (kinDlg) { kinDlg.stop(); kinDlg = null; } kin = null; document.body.classList.remove('kin'); $('kin').style.display = 'none'; $('kinBlk').style.opacity = 0; }
@@ -1133,7 +1147,7 @@ function reportText() {
   return ['Katamari Re-Amore report', 'url: ' + location.href, 'stage: ' + STAGE + '  mode: ' + MODE + '  catch: ' + (qs.get('catch') || 'default'),
     'time: ' + (S.frame / KSim.FPS).toFixed(1) + ' s of ' + (S.timeLimit === Infinity ? 'no limit' : S.timeLimit) + '  diameter: ' + fmtDiam(S.diam) + '  goal: ' + fmtDiam(S.goal),
     'picked: ' + S.picked + '  layer: ' + S.layer + '  pos: ' + S.pos.map(v => v.toFixed(1)).join(', ') + '  target: ' + (S.targetLabel || 'none'),
-    'fps ~' + fps + '  window: ' + innerWidth + 'x' + innerHeight + '  touch: ' + ('ontouchstart' in window), 'ua: ' + navigator.userAgent].join('\n');
+    'fps ~' + fps + '  window: ' + innerWidth + 'x' + innerHeight + '  touch: ' + ('ontouchstart' in window), 'sound: ' + (KSnd.info ? KSnd.info() : ''), 'ua: ' + navigator.userAgent].join('\n');
 }
 $('bStop').style.display = MODE === 'exact' || MODE === 'eternal' ? 'block' : 'none'; $('bStop').textContent = tr(MODE === 'exact' ? 'Stop with This Size' : 'Stop Rolling');   // a visible way to end Exact Size and Eternal, under the size gauge; it asks the same question as the pause menu
 // the on screen Stop button asks on its own card.

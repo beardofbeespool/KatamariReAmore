@@ -55,6 +55,7 @@ function logo() {
   const tick = () => { if (!on) return; const t = (performance.now() - t0) / 1000; g[i].style.opacity = t < IN ? t / IN : t < IN + HOLD ? 1 : Math.max(0, 1 - (t - IN - HOLD) / IN); if (t > 2 * IN + HOLD) next(); requestAnimationFrame(tick); };
   $('sLogo').onclick = next; document.addEventListener('keydown', next); tick();
 }
+KSnd.quiet = () => !(window.KPad && KPad.state.connected);   // no button for the sound in the menus: every way on is a tap, a click, or a key
 function title() { show('sTitle'); KSnd.bgm('KD_BGM_00'); $('sTitle').onclick = () => { KSnd.se('KD_SE_common_00'); packScreen(); }; }
 
 // Pack picker: names are STAGEPACK_TYPE1, blurbs STAGEPACK_DETAIL.

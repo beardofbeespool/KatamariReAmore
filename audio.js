@@ -13,7 +13,7 @@
     const AC = HOST.AudioContext || HOST.webkitAudioContext; if (!AC) return null;
     // iOS 17+: Web Audio is 'ambient' by default and the ring/silent switch mutes it. 'playback' ignores the switch, like a video does: the player taps Start to opt in, the sound setting still mutes). Older browsers have no audioSession and skip this
     try { if (HOST.navigator && HOST.navigator.audioSession) HOST.navigator.audioSession.type = 'playback'; } catch (e) { }
-    if (SHELL) { const K = SHELL.KShell; if (!K.ctx || K.ctx.state === 'closed') K.ctx = new AC(); ctx = K.ctx; } else ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
+    if (SHELL) { const K = SHELL.KShell; ctx = K.ctx && K.ctx.state !== 'closed' ? K.ctx : K.make(); } else ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ctx.destination);
     bgmGain = ctx.createGain(); bgmGain.gain.value = BGMV(); bgmGain.connect(master); seGain = ctx.createGain(); seGain.gain.value = 0.9 * vol.sfx / 10; seGain.connect(master);
     // where the browser lets a page play at once (the page before it was tapped), the music does not wait for the next key or tap
     ctx.onstatechange = () => settle(); setTimeout(settle, 0); return ctx;
@@ -93,15 +93,16 @@
   function start() {
     if (root.document && root.document.hidden) return;
     if (started && ctx && ctx.state === 'running') return; if (!ensure()) return;
-    if (ctx.state !== 'running') { try { const r = ctx.resume(); if (r && r.then) r.then(settle, () => { }); } catch (e) { } try { const b = ctx.createBuffer(1, 1, 22050), n = ctx.createBufferSource(); n.buffer = b; n.connect(ctx.destination); n.start(0); } catch (e) { } }
+    if (ctx.state !== 'running') { try { const r = SHELL ? SHELL.KShell.wake() : ctx.resume(); if (r && r.then) r.then(settle, () => { }); } catch (e) { } try { const b = ctx.createBuffer(1, 1, 22050), n = ctx.createBufferSource(); n.buffer = b; n.connect(ctx.destination); n.start(0); } catch (e) { } }
     settle();
   }
   function settle() { if (started || !ctx || ctx.state !== 'running') return; started = true; hidePrompt(); for (const el of slept) { const r = el.play(); if (r && r.catch) r.catch(() => { }); } slept.clear(); if (wantBgm) bgm(wantBgm); if (talkWant) talk(true); for (const [n, v, t] of pendingSe.splice(0)) if (Date.now() - t < 8000) se(n, v); }
   // iOS Safari only unlocks audio from a touchend or click, and a finger held on the stick never ends. If nothing has unlocked it after a moment, a small button asks for one tap
+  // Not where the next tap comes anyway (the page says so in KSnd.quiet): the menus, and while the King speaks
   let prompt = null, promptTimer = null;
   function hidePrompt() { if (promptTimer) { clearTimeout(promptTimer); promptTimer = null; } if (prompt) { prompt.remove(); prompt = null; } }
   function showPrompt() {
-    promptTimer = null; if (started || muted || prompt || !root.document || !root.document.body) return;
+    promptTimer = null; if (!started && root.KSnd.quiet && root.KSnd.quiet()) { hidePrompt(); promptTimer = setTimeout(showPrompt, 500); return; } if (started || muted || prompt || !root.document || !root.document.body) return;
     prompt = root.document.createElement('button'); prompt.className = 'sndTap'; prompt.textContent = root.KLang ? root.KLang.tr('Tap for sound') : 'Tap for sound';
     prompt.style.cssText = 'position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:99;padding:8px 14px;border-radius:16px;border:0;background:rgba(0,0,0,.65);color:#fff;font:600 14px system-ui,sans-serif';
     prompt.addEventListener('click', start); root.document.body.appendChild(prompt);
@@ -126,5 +127,5 @@
     if (!ctx || ctx.state === 'closed') return;
     if (root.document.hidden) { for (const e of els.values()) if (e && !e.el.paused) { e.el.pause(); slept.add(e.el); } started = false; try { ctx.suspend(); } catch (e) { } }
     else { started = false; start(); } });
-  root.KSnd = { tap: () => master, ready: async ns => { if (ensure()) for (const n of ns) await load(n); }, duck, setVol, vol: k => vol[k], bgm, talk, preBgm: ns => { if (ensure()) (async () => { for (const n of ns) { if (streamOf(n)) continue; if (PLAIN.has(n)) await load(n); else { await load(n + '_A'); await load(n + '_B'); } } })(); }, stopBgm, stopJingles, stopSe, se, start, setMuted, isMuted: () => muted, preload: names => { if (ensure()) names.forEach(load); } };
+  root.KSnd = { tap: () => master, info: () => (ctx ? ctx.state : 'none') + (started ? ', on' : ', off') + (SHELL ? ', outer page, made ' + SHELL.KShell.made : ''), ready: async ns => { if (ensure()) for (const n of ns) await load(n); }, duck, setVol, vol: k => vol[k], bgm, talk, preBgm: ns => { if (ensure()) (async () => { for (const n of ns) { if (streamOf(n)) continue; if (PLAIN.has(n)) await load(n); else { await load(n + '_A'); await load(n + '_B'); } } })(); }, stopBgm, stopJingles, stopSe, se, start, setMuted, isMuted: () => muted, preload: names => { if (ensure()) names.forEach(load); } };
 })(typeof window !== 'undefined' ? window : globalThis);
