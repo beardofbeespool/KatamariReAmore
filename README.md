@@ -130,10 +130,10 @@ Lighting, textures, volume, rumble, and always showing the touch buttons are in 
 
 ## License
 
-The code is under the [MIT license](LICENSE). That does not cover the artwork by Nonny (`art/`, `ui/`, and the pictures in `native/res/`), the fonts and libraries, which have their own licenses (`native/res/LICENSES.txt`, `native/third_party/`), or anything that belongs to Bandai Namco.
+The code is under the [MIT license](LICENSE). That does not cover the artwork by NonnyJonny (`art/`, `ui/`, and the pictures in `native/res/`), the fonts and libraries, which have their own licenses (`native/res/LICENSES.txt`, `native/third_party/`), or anything that belongs to Bandai Namco.
 
 ## Credits
 
-Artwork by Nonny. Thanks to Nonny and Tomgoof for playing it over and over.
+Artwork by NonnyJonny. Thanks to NonnyJonny and Tomgoof for playing it over and over.
 
 This is a fan project. It is not made or approved by Bandai Namco. Katamari and its characters belong to Bandai Namco Entertainment.
