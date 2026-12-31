@@ -1,0 +1,108 @@
+# Test builds for Windows, Mac, Linux, and Android, under Artifacts on the page of a run. No game files are in them or needed for them
+name: Native builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['native/**', '.github/workflows/native.yml']
+permissions:
+  contents: read
+concurrency:
+  group: native
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, name: linux }
+          - { os: macos-15, name: mac }
+          - { os: windows-2022, name: windows }
+    defaults:
+      run:
+        shell: bash
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v5
+      - name: Tools (Linux)
+        if: matrix.name == 'linux'
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ninja-build xvfb libgl1-mesa-dri libgles2 libegl1 libasound2-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libudev-dev libwayland-dev libdecor-0-dev > /dev/null
+      - name: SDL and QuickJS-ng, fixed versions
+        run: |
+          git clone -q --depth 1 -b release-3.4.8 https://github.com/libsdl-org/SDL "$RUNNER_TEMP/SDL"
+          git init -q "$RUNNER_TEMP/quickjs" && cd "$RUNNER_TEMP/quickjs" && git fetch -q --depth 1 https://github.com/quickjs-ng/quickjs 664effea99bd2d0dcb22e7359e10c724dedf10f3 && git checkout -q FETCH_HEAD
+      - name: Build
+        run: |
+          cmake -S native -B build "-DSDL_DIR=$RUNNER_TEMP/SDL" "-DQUICKJS_DIR=$RUNNER_TEMP/quickjs" ${{ matrix.name == 'windows' && '-G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_RC_COMPILER=windres' || '' }} ${{ matrix.name == 'mac' && '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0' || '' }}
+          cmake --build build --parallel 4
+      - name: Put it together
+        run: |
+          mkdir -p out "pack/Katamari Re-Amore"
+          if [ "${{ matrix.name }}" = mac ]; then codesign --force --deep -s - "build/Katamari Re-Amore.app"; lipo -archs "build/Katamari Re-Amore.app/Contents/MacOS/Katamari Re-Amore"; ditto -c -k --keepParent "build/Katamari Re-Amore.app" out/KatamariReAmore-mac.zip; unzip -l out/KatamariReAmore-mac.zip
+          elif [ "${{ matrix.name }}" = windows ]; then strip build/katamari.exe; cp -r build/katamari.exe build/res "pack/Katamari Re-Amore/"; (cd pack && 7z a -bso0 ../out/KatamariReAmore-windows-x64.zip "Katamari Re-Amore"); 7z l out/KatamariReAmore-windows-x64.zip; objdump -p build/katamari.exe | grep "DLL Name"
+          else strip build/katamari; cp -r build/katamari build/res "pack/Katamari Re-Amore/"; tar czf out/KatamariReAmore-linux-x64.tar.gz -C pack "Katamari Re-Amore"; tar tzf out/KatamariReAmore-linux-x64.tar.gz; ldd build/katamari; fi
+          ls -la out
+      - name: No game files in it
+        run: |
+          (7z l out/*.zip || unzip -l out/*.zip || tar tzf out/*.gz) 2>/dev/null > list.txt; grep -q "katamari\|Katamari" list.txt; ! grep -iE "\.(caf|kpk|ipa|dat)" list.txt
+      - name: OpenGL without a graphics card (Windows)
+        if: matrix.name == 'windows'
+        run: |
+          /c/msys64/usr/bin/pacman.exe -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa > pacman.txt 2>&1 || { tail -20 pacman.txt; exit 1; }
+          ls -la /c/msys64/ucrt64/bin/opengl32.dll; mkdir -p run; cp -r build/katamari.exe build/res run/; cp /c/msys64/ucrt64/bin/opengl32.dll run/
+      - name: It starts and draws the import screen
+        run: |
+          if [ "${{ matrix.name }}" = mac ]; then HOLES=1 bash native/desktop_check.sh "$PWD/build/Katamari Re-Amore.app/Contents/MacOS/Katamari Re-Amore"; elif [ "${{ matrix.name }}" = windows ]; then PATH="$PATH:/c/msys64/ucrt64/bin" GALLIUM_DRIVER=llvmpipe bash native/desktop_check.sh "$PWD/run/katamari.exe"; else bash native/desktop_check.sh "$PWD/build/katamari"; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: katamari-re-amore-${{ matrix.name }}
+          path: out/*
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: native
+      - name: SDL and QuickJS-ng, fixed versions
+        run: |
+          git clone -q --depth 1 -b release-3.4.8 https://github.com/libsdl-org/SDL "$RUNNER_TEMP/SDL"
+          git init -q "$RUNNER_TEMP/quickjs" && cd "$RUNNER_TEMP/quickjs" && git fetch -q --depth 1 https://github.com/quickjs-ng/quickjs 664effea99bd2d0dcb22e7359e10c724dedf10f3 && git checkout -q FETCH_HEAD
+      - name: Build
+        run: JAVA_HOME="$JAVA_HOME_17_X64" bash "$RUNNER_TEMP/SDL/android-project/gradlew" -p native/android --console=plain "-PSDL_DIR=$RUNNER_TEMP/SDL" "-PQUICKJS_DIR=$RUNNER_TEMP/quickjs" assembleDebug
+      - name: No game files in it
+        run: |
+          APK=native/android/app/build/outputs/apk/debug/app-debug.apk; ls -la "$APK"; unzip -l "$APK" | grep -vE "META-INF|classes" ; ! unzip -l "$APK" | grep -iE "\.(caf|kpk|ipa|dat)$"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: katamari-re-amore-android
+          path: native/android/app/build/outputs/apk/debug/app-debug.apk
+  android-start:
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: native
+      - uses: actions/download-artifact@v4
+        with:
+          name: katamari-re-amore-android
+      - name: Start it on an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          bash native/android/smoke.sh out app-debug.apk
+      - name: The import screen can be read
+        if: always()
+        run: |
+          sudo apt-get -qq install -y tesseract-ocr > /dev/null
+          for f in out/*.png; do echo "== $f"; tesseract "$f" - --psm 11 2>/dev/null | grep -v '^\s*$'; done
+          for n in 1_import 3_back 4_again; do tesseract out/$n.png - --psm 11 2>/dev/null | grep -qi "decrypted" || { echo "$n: the import text is not there"; exit 1; }; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-pictures
+          path: out
