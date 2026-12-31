@@ -19,7 +19,7 @@ int kplay_start(KPlay *P, KFiles *f, const char *stage, int mode) {
   memset(&no, 0, sizeof no); no.tap = -1; P->live = P->live && !P->settle && mode != KM_EXTRA ? 150 : 0; for (i = 0; i < (P->live ? 34 : 60); i++) ksim_step(P->S, &no); if (P->settle) for (i = 0, still = 0; i < 180 && still < 6; i++) { ksim_step(P->S, &no); still = P->S->grounded && fabs(P->S->vy) < 1e-3 ? still + 1 : 0; }
   ksim_path_reset(P->S); P->S->frame = 0; P->S->nev = 0; memcpy(P->prevPos, P->S->pos, sizeof P->prevPos); P->prevYaw = P->S->yaw; memcpy(P->prevR, P->S->R, sizeof P->prevR); camInit(P); P->timeLimit = ksim_mission(P->S, "time_limit_n", TL[mode], 10000); if (!(P->timeLimit < 10000)) P->timeLimit = 1e9; else if (P->minute) P->timeLimit += 60;
   memset(P->got, 0, sizeof P->got); P->last = NULL; P->lastO = NULL; P->runHelp = P->runAmore = P->looking = 0; P->lookK = 0; P->air = 0; P->bump = -99; P->turn = 0; P->shake[2] = 0; P->pickT1 = -1000; P->gone = P->fell = 0; kplay_options(P);
-  P->lost = P->over = P->walk = P->walkT = P->faceN = P->faceT = 0; P->face = 1; kextra_end(P); if (mode == KM_EXTRA && !kextra_start(P, f)) return 0; return 1;
+  P->lost = P->over = P->walk = P->walkT = P->faceN = P->faceT = P->gear = 0; P->face = 1; kextra_end(P); if (mode == KM_EXTRA && !kextra_start(P, f)) return 0; return 1;
 }
 /* game.js rumble: a bump into something too big, harder the faster the ball was, and what else happens to it */
 static void shake(KPlay *P, double strong, double weak, double ms) { if (P->shake[2] > 0 && fmax(strong, weak * 0.6) < fmax(P->shake[0], P->shake[1] * 0.6)) return; P->shake[0] = strong; P->shake[1] = weak; P->shake[2] = ms; }
@@ -40,6 +40,7 @@ void kplay_step(KPlay *P, const KInput *in) {
   rumble(P, sp0); if (P->x) { kextra_post(P); if (P->x->kind == KX_PAC && P->x->pac.stun > 0 && !stun) shake(P, 0.9, 0.6, 400); if (P->x->kind == KX_GALAGA && P->x->shot) { P->x->shot = 0; shake(P, 0.9, 0.6, 300); } }
   if (!S->won && (P->x ? kextra_time(P) : S->frame / 30.0) >= P->timeLimit) { if (P->mode == KM_TIME || P->mode == KM_EXTRA) S->won = 1; else P->lost = 1; }
   L = in->hasFwd ? fmax(-1, fmin(1, in->fwd - in->turn)) : in->L; R = in->hasFwd ? fmax(-1, fmin(1, in->fwd + in->turn)) : in->R;
+  if (S->hitWater) P->gear = 16; else if (P->gear > 0 && !ksim_near_water(S, 0.25)) P->gear--;   /* gearStep in game.js */
   { int input = fabs(L) > 0.2 || fabs(R) > 0.2, stop = S->speed < 0.05, hop = S->flipT > 0, hard = S->brake || S->wheelSpin, sp = hop ? 0 : S->dash ? 2048 : 1024, st, add;   /* princeAnim in game.js */
     if (hop || (!input && !S->dash && stop)) { P->walk = 0; sp = 0; } if (hard) sp = 4096;
     P->walkT += sp; if (P->walkT >= 4096) { P->walk = (P->walk + (P->walkT >> 12)) % 4; P->walkT &= 4095; }

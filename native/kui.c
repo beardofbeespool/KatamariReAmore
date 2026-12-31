@@ -61,8 +61,10 @@ static int pill(KUi *U, const char *s, double x, double y, int right, int first,
   double w = ktext_width(U->T, s, 12) + 20, h = 21; int hit; if (right) x -= w; hit = spot(U, x, y, w, h, first); ring(U, x, y, w, h, 10); box(U, x, y, w, h, 10, 0, 0, 0, off ? 0.2 : U->keys && isFocus(U) ? 0.75 : 0.36); { KStyle st = ktext_style(12, 1, 1, 1, 1); st.lead = h; if (off) st.rgba[3] = 0.5; ktext_draw(U->T, s, x, y, w, &st, -1); } return hit;
 }
 static int skipPill(KUi *U, double x, double y, int right) {   /* Skip: only with a click or Start, not with the arrows or a stick, or it is picked by mistake */
-  const char *s = kstr_tr(U->K, "Skip"); double w = ktext_width(U->T, s, 12) + 20, h = 21; int in, hit; KStyle st = ktext_style(12, 1, 1, 1, 1); if (right) x -= w; in = U->mx >= x && U->mx < x + w && U->my >= y && U->my < y + h; hit = in && U->click; if (hit) U->click = 0;
-  box(U, x, y, w, h, 10, 0, 0, 0, in && !U->keys ? 0.75 : 0.36); st.lead = h; ktext_draw(U->T, s, x, y, w, &st, -1); return hit;
+  const char *s = kstr_tr(U->K, "Skip"); double w = ktext_width(U->T, s, 12) + 37, h = 21; int in, hit; KStyle st = ktext_style(12, 1, 1, 1, 1); if (right) x -= w; in = U->mx >= x && U->mx < x + w && U->my >= y && U->my < y + h; hit = in && U->click; if (hit) U->click = 0;
+  box(U, x, y, w, h, 10, 0, 0, 0, in && !U->keys ? 0.75 : 0.36); st.lead = h; ktext_draw(U->T, s, x + 25, y, w - 35, &st, -1);
+  { static const double TRI[2][6] = { { 0, 0, 0, 1, 0.42, 0.5 }, { 0.42, 0, 0.42, 1, 0.84, 0.5 } }; const double W1[4] = { 1, 1, 1, 1 }; int i, k; for (i = 0; i < 2; i++) { double p[6]; for (k = 0; k < 3; k++) { p[k*2] = x + 10 + TRI[i][k*2] * 12; p[k*2+1] = y + 6 + TRI[i][k*2+1] * 9; } kdraw_shape(U->D, p, 3, W1); } }   /* two arrows and a bar */
+  box(U, x + 20.3, y + 6, 1.7, 9, 0.1, 1, 1, 1, 1); return hit;
 }
 static void sky(KUi *U, int arc);
 static int opt(const KUi *U, int i);

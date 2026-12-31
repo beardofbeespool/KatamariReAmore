@@ -57,6 +57,7 @@ void ksim_table(const KSim *S, KTab *t);
 int  ksim_cam_row(const KSim *S);
 int  ksim_cam_next(const KSim *S, int cur);
 KCam ksim_cam(const KSim *S, int row);
+int  ksim_near_water(const KSim *S, double k);   /* over water and above it by less than k radii */
 int  ksim_ray(const KSim *S, const double o[3], const double d[3], double maxT, int oneSided, double *t);   /* camera ray against the collision mesh */
 int  ksim_floor(const KSim *S, double x, double z, double yMax, double *y);     /* height of the drawn ground */
 int  ksim_hit_floor(KSim *S, double x, double z, double yMax, double *y);       /* height of the collision floor */

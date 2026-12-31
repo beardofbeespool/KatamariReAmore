@@ -311,13 +311,19 @@ static void cullStuck(KSim *S, double R) {
   double lo, thr; int n, i; if (S->noCull || !S->nattached) return; n = S->nattached + S->buried; lo = R * 0.38; thr = lo; if (n > 90) thr += (R - lo) * dmin(1, (double)(n - 90) / 70) * 0.8;
   for (i = S->nattached - 1; i >= 0; i--) { KObj *o = S->attached[i]; if (H3(o->lpos) + o->maxlen >= thr) continue; offBall(S, i); o->state = KO_BURIED; S->buried++; }
 }
-static void waterStep(KSim *S, double R) {
-  int i, t, was, have = 0; double x, z, yLo, yHi, best = 0;
-  for (i = S->nripples - 1; i >= 0; i--) { KRipple *r = &S->ripples[i]; int a = r->age; r->alpha = a < 10 ? a / 10.0 : dmax(0, 1 - (a - 10) / 20.0); r->age = a + 1; r->scale = r->sc100 * (0.5 + dmin(1, r->age / 30.0)); if (r->age / 30.0 >= 1) memmove(r, r + 1, (size_t)(--S->nripples - i) * sizeof *r); }
-  if (!S->water) return; was = S->hitWater; x = S->pos[0]; z = S->pos[2]; yLo = S->pos[1] - R; yHi = S->pos[1] + 10 * S->diam;
+static int waterAt(const KSim *S, double x, double z, double yLo, double yHi, double *at) {
+  int t, have = 0; double best = 0;
   for (t = 0; t < S->nwater; t++) { const float *B = S->waterBB + t * 4, *T = S->water + t * 9; double ax, ay, az, bx, by, bz, cx, cy, cz, det, px, pz, u, v, y; if (x < B[0] || x > B[1] || z < B[2] || z > B[3]) continue;
     ax = T[0]; ay = T[1]; az = T[2]; bx = T[3] - ax; by = T[4] - ay; bz = T[5] - az; cx = T[6] - ax; cy = T[7] - ay; cz = T[8] - az; det = bx * cz - bz * cx; if (fabs(det) < 1e-9) continue;
     px = x - ax; pz = z - az; u = (px * cz - pz * cx) / det; v = (bx * pz - bz * px) / det; if (u < 0 || v < 0 || u + v > 1) continue; y = ay + u * by + v * cy; if (y >= yLo && y <= yHi && (!have || y > best)) { best = y; have = 1; } }
+  *at = best; return have;
+}
+int ksim_near_water(const KSim *S, double k) { double y; return S->water && waterAt(S, S->pos[0], S->pos[2], S->pos[1] - S->diam / 2 * (1 + k), S->pos[1] + 10 * S->diam, &y); }
+static void waterStep(KSim *S, double R) {
+  int i, was, have; double x, z, yLo, yHi, best = 0;
+  for (i = S->nripples - 1; i >= 0; i--) { KRipple *r = &S->ripples[i]; int a = r->age; r->alpha = a < 10 ? a / 10.0 : dmax(0, 1 - (a - 10) / 20.0); r->age = a + 1; r->scale = r->sc100 * (0.5 + dmin(1, r->age / 30.0)); if (r->age / 30.0 >= 1) memmove(r, r + 1, (size_t)(--S->nripples - i) * sizeof *r); }
+  if (!S->water) return; was = S->hitWater; x = S->pos[0]; z = S->pos[2]; yLo = S->pos[1] - R; yHi = S->pos[1] + 10 * S->diam;
+  have = waterAt(S, x, z, yLo, yHi, &best);
   S->hitWater = have; if (!have) return; SET3(S->waterPos, x, best, z); if (!was && !S->grounded) event(S, KE_SPLASH);
   if (--S->rippleWait <= 0) { S->rippleWait = 8; if (S->nripples < 10) { KRipple *r = &S->ripples[S->nripples++]; CP3(r->pos, S->waterPos); r->age = 0; r->sc100 = S->diam / 100; r->alpha = 0; r->scale = S->diam / 200; } }
 }

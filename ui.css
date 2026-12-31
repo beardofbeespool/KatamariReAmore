@@ -60,6 +60,8 @@ html, body { text-wrap: pretty; margin: 0; height: 100%; background: #000; overf
 /* the King's second head picture (KinSKNG2) shows on frames where (counter & 16) is set: 16 frames off, 16 on, at 30 frames a second, over the main picture at (108, 36) (FUN_00052b6c; measured on the picture and in the video, one pixel off it shook) */
 @keyframes kblink { 0%, 49.99% { visibility: hidden; } 50%, 100% { visibility: visible; } }
 .kng2 { animation: kblink 1.0667s steps(1, end) infinite; }
+#kinSkip { font-family: KRound, 'Arial Rounded MT Bold', system-ui, sans-serif; }
+[id$="Skip"]::before { content: ''; display: inline-block; width: 12px; height: 9px; margin-right: 5px; background: currentColor; clip-path: polygon(0 0, 42% 50%, 42% 0, 84% 50%, 84% 0, 100% 0, 100% 100%, 84% 100%, 84% 50%, 42% 100%, 42% 50%, 0 100%); }
 .small.off{opacity:.5}
 
 .padfocus { outline: 3px solid #ffd24a !important; outline-offset: 2px; }
@@ -195,9 +197,9 @@ body:not(.wide) #sky, body:not(.wide) #wbox, body.wide #box, body.opts #wbox { d
 #mInfo, .note, .xlock p, #abInfo, .pmKeyNote, .pmName { text-wrap: balance; }
 #mInfo { margin: 14px 0 0 auto; width: 660px; font-size: 24px; line-height: 32px; text-align: center; white-space: pre-line; color: #234; text-shadow: 0 0 4px #fff, 0 0 8px #fff, 0 0 8px #fff; }
 /* a tall screen */
-body.tall #wbox .scr.on { padding: 36px 28px 40px; } body.tall #stTiles { width: 664px; grid-template-columns: 320px 320px; grid-template-rows: none; gap: 18px 24px; } body.tall #stTiles .wstage { grid-column: auto; } body.tall #stTiles .wcard { grid-column: 1 / span 2; grid-row: auto; padding: 0; }
-body.tall #stTiles .tile { width: 320px; height: 211px; background-size: 798.7px auto; background-position: calc(var(--x) * 1.164) calc(var(--y) * 1.164); } body.tall #stTiles .xart { width: 664px; height: 210px; } body.tall #stTiles .xpic { --k: .86; }
-body.tall #xsCards { flex-direction: column; align-items: center; gap: 18px; } body.tall #wbox #xsCards .xart { width: 664px; height: 288px; } body.tall #xsCards .xpic { --k: 1.18; } body.tall #pkBtns { margin-top: 90px; gap: 40px; } body.tall #mBtns, body.tall #mInfo { margin-left: auto; margin-right: auto; } body.tall #mBtns { margin-top: 60px; gap: 20px; } body.tall .wtop h1 { font-size: 32px; } body.tall .wtop { height: auto; min-height: 52px; flex-wrap: wrap; gap: 14px 24px; } body.tall #stHdr { flex-basis: 100%; } body.tall #wbox #stOpen, body.tall #wbox #xsOpen { margin: 0; }
+body.tall #wbox .scr.on { padding: 28px 28px 26px; } body.tall #stTiles { width: 664px; grid-template-columns: 320px 320px; grid-template-rows: none; gap: 13px 24px; } body.tall #stTiles .wstage { grid-column: auto; } body.tall #stTiles .wcard { grid-column: 1 / span 2; grid-row: auto; padding: 0; }
+body.tall #stTiles .tile { width: 320px; height: 211px; background-size: 798.7px auto; background-position: calc(var(--x) * 1.164) calc(var(--y) * 1.164); } body.tall #stTiles .xart { width: 664px; height: 170px; } body.tall #stTiles .xpic { --k: .7; }
+body.tall #xsCards { margin-top: 22px; flex-direction: column; align-items: center; gap: 13px; } body.tall #wbox #xsCards .xart { width: 664px; height: 266px; } body.tall #xsCards .xpic { --k: 1.1; } body.tall #pkBtns { margin-top: 90px; gap: 40px; } body.tall #mBtns, body.tall #mInfo { margin-left: auto; margin-right: auto; } body.tall #mBtns { margin-top: 60px; gap: 20px; } body.tall .wtop h1 { font-size: 32px; } body.tall .wtop { height: auto; min-height: 52px; flex-wrap: wrap; gap: 14px 24px; } body.tall #stHdr, body.tall #sExtra h1 { flex-basis: 100%; } body.tall #wbox #stOpen, body.tall #wbox #xsOpen { margin: 0; }
 
 /* the settings on the menu page */
 .pm.menu { background: none; } .pm.menu .pmTab { display: none; } .pm.menu .pmTop { margin-top: 1.3em; } .pm.menu .pmPanel { background: rgba(38, 84, 132, .94); }

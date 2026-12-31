@@ -197,6 +197,9 @@ let activeCatch = null, paused = false, talk = false;
 // At the ball: walking 1024 (a pose every 4 frames), dash 2048, braking or spinning up a dash 4096; with no input he walks on while the ball still rolls and stands straight when it stops; straight during the quick turn.
 // Portrait: walk 2048, idle 1024, dash, spin or brake 4096. A new state starts at its first picture. The video of the original agrees (John's Room time attack: a walk picture every 2 to 3 video frames).
 let hudN = 0;   // steps for the pictures in the corners: they go on while the King speaks before and after a run, when the game's own count stands (John's Room video it-HudKBopc at 12 and 137 s)
+// The diving gear. Objects on the ball make it hop out of the water for a few frames, and the original takes the gear off each time. Outside Classic it stays on while the ball is above the water by less than a quarter of its radius, and for half a second after
+function gearStep() { const R = S.diam / 2; if (S.hitWater) S.gear = 16; else if (S.gear > 0 && !(S.water && KSim.waterAt(S.water, S.pos[0], S.pos[2], S.pos[1] - R * 1.25, S.pos[1] + 10 * S.diam) !== null)) S.gear--; }
+const gearOn = () => S.hitWater || (!OPT.classic && S.gear > 0);
 function princeAnim(input, over) {   // over: the run has ended, or 'king': the King speaks. He stands, as in the Pac-Man and Kuma videos; in Galaga he goes on walking (hoL553PoUCA)
   if (over === 'king' || over && !(MODE === 'extra' && EXG === 3)) { if (ouji.hs !== 1) { ouji.hs = 1; ouji.ht = ouji.hf = 0; } ouji.pat = 0; ouji.ht += 1024; ouji.hf = (ouji.hf + (ouji.ht >> 12)) % 4; ouji.ht &= 4095; return; } if (over) input = true;
   const stop = S.speed < 0.05, hop = S.flipT > 0, hard = S.brake || S.wheelSpin; let sp = hop ? 0 : S.dash ? 2048 : 1024;
@@ -505,6 +508,8 @@ function autoRes(ms) {
   if (auto.was && m > auto.was * 0.92) { set(auto.prev); auto.on = false; return; } auto.was = 0; if (m < 21) return;
   const next = [0.8, 0.65, 0.5].find(k => k < auto.k - 0.01); if (!next || Math.min(canvas.clientWidth, canvas.clientHeight) * Math.min(window.devicePixelRatio || 1, 2) * next < 360) return; auto.was = m; auto.prev = auto.k; set(next);
 }
+const SWING = { far: 1.35, time: 0.22 };   // how far behind the eye a wall is noticed, in eye distances, and the seconds of the swing
+function swing(x, v, to, dt) { const w = 2 / SWING.time, k = w * dt, ex = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k), d = x - to, t = (v + w * d) * dt; const y = to + (d + t) * ex; return y < 0 ? [0, 0] : [y, (v - w * t) * ex]; }   // a damped spring: from x at the speed v towards to
 function draw(alpha) { drawScene(alpha); full(); solidOn = false; if (G.ready && S && og) { echoDraw(canvas.width, canvas.height); drawPick(canvas.width, canvas.height, performance.now()); } }
 function drawScene(alpha) {
   const oa = still ? 1 : alpha;   // in the original the end of a run stops the objects and their pictures (flag +0x25, set at 0x24270). Drawn between their last two places they jumped to and fro
@@ -534,14 +539,14 @@ function drawScene(alpha) {
   const tgt = GALCAM ? [0, 0, 0] : [pos[0] + cfx * hopA, pos[1] + cLook, pos[2] + cfz * hopA];
   const rb = [eyeFull[0] - pos[0], eyeFull[1] - pos[1], eyeFull[2] - pos[2]], lb = Math.hypot(rb[0], rb[1], rb[2]) || 1;   // the test ray: ball to the wanted eye
   const d0 = [eyeFull[0] - tgt[0], eyeFull[1] - tgt[1], eyeFull[2] - tgt[2]], len0 = Math.hypot(d0[0], d0[1], d0[2]) || 1, hz = Math.hypot(d0[0], d0[2]) || 1, e0 = Math.atan2(d0[1], hz);   // the swing turns the eye round the look-at point (c60c: eye = look + R * (eye - look))
-  let e = e0, sw = 0; const looks = !(GALCAM || (EXG === 2 && S.hitWater) || (MODE === 'extra' && EXG === 1 && !OPT.pacray)) && !rlook.in; { const t = GALCAM || (EXG === 2 && S.hitWater) || (MODE === 'extra' && EXG === 1 && !OPT.pacray) ? null : KSim.rayHit(S, pos[0], pos[1], pos[2], rb[0] / lb, rb[1] / lb, rb[2] / lb, lb, CAMSIDE !== '2');
-    if (t !== null) { const f = t / lb; sw = Math.max(0, Math.min(10 + 75 * Math.min(1, Math.max(0, 1 - f)), 85 - e0 * 180 / Math.PI)); }
-    if (OPT.classic || cam.sw === undefined) cam.sw = sw; else cam.sw += (sw - cam.sw) * (1 - Math.exp(-Math.min(0.1, (performance.now() - cam.swT) / 1000) / 0.15)); cam.swT = performance.now(); e = e0 + cam.sw * Math.PI / 180; }   // outside Classic the swing takes about half a second
+  let e = e0, sw = 0; const looks = !(GALCAM || (EXG === 2 && S.hitWater) || (MODE === 'extra' && EXG === 1 && !OPT.pacray)) && !rlook.in; { const t = GALCAM || (EXG === 2 && S.hitWater) || (MODE === 'extra' && EXG === 1 && !OPT.pacray) ? null : KSim.rayHit(S, pos[0], pos[1], pos[2], rb[0] / lb, rb[1] / lb, rb[2] / lb, OPT.classic ? lb : lb * SWING.far, CAMSIDE !== '2');
+    if (t !== null) { const f = t / lb; sw = Math.max(0, Math.min(f > 1 ? 10 * (SWING.far - f) / (SWING.far - 1) : 10 + 75 * Math.min(1, Math.max(0, 1 - f)), 85 - e0 * 180 / Math.PI)); }   // outside Classic the swing begins before the wall is reached
+    const now = performance.now(), dt = Math.min(0.1, (now - cam.swT) / 1000); if (OPT.classic || cam.sw === undefined) { cam.sw = sw; cam.sv = 0; } else if (dt > 0) [cam.sw, cam.sv] = swing(cam.sw, cam.sv || 0, sw, dt); cam.swT = now; e = e0 + cam.sw * Math.PI / 180; }   // outside Classic the swing takes about half a second, without a jerk at its start or end
   if (cHop > 0.001 && !GALCAM) e = Math.max(e, e + (82 * Math.PI / 180 - e) * cHop);   // the U-turn: up over the ball while the prince hops, then back down
   const eyeAt = e => [tgt[0] + d0[0] / hz * Math.cos(e) * len0, Math.max(pos[1] - R + 0.1, tgt[1] + Math.sin(e) * len0), tgt[2] + d0[2] / hz * Math.cos(e) * len0];
   if (looks && !OPT.classic) {   // the slow swing must not leave the eye behind a wall (a quick turn next to one showed a gray screen): up until the ball is in view, or straight to where the swing ends
     const free = e => { const q = eyeAt(e), v = [q[0] - pos[0], q[1] - pos[1], q[2] - pos[2]], n = Math.hypot(v[0], v[1], v[2]) || 1; return KSim.rayHit(S, pos[0], pos[1], pos[2], v[0] / n, v[1] / n, v[2] / n, n, CAMSIDE !== '2') === null; };
-    if (!free(e)) { const end = e0 + sw * Math.PI / 180, was = e; let q = e; while (q < 1.48 && !free(q)) q += 0.08; e = q < 1.48 ? q : free(end) ? end : was; if (e !== was && cHop < 0.3) cam.sw = (e - e0) * 180 / Math.PI; }
+    if (!free(e)) { const end = e0 + sw * Math.PI / 180, was = e; let q = e; while (q < 1.48 && !free(q)) q += 0.08; if (q < 1.48) { let lo = q - 0.08; for (let i = 0; i < 7; i++) { const m = (lo + q) / 2; if (free(m)) q = m; else lo = m; } e = q + 0.002; } else e = free(end) ? end : was; if (e !== was && cHop < 0.3) { cam.sw = (e - e0) * 180 / Math.PI; cam.sv = Math.max(0, cam.sv); } }
   }
   cam.e = e; cam.L = lb;
   const eye = GALCAM ? eyeFull : eyeAt(e);
@@ -584,7 +589,7 @@ function drawScene(alpha) {
   gl.uniform4f(L.cut, 0, 0, 0, 0); if (!solidOn) solidStart(vp);   // the ball, its attached objects and the prince are never cut
   const bpos = pos; ballR = spinAt(alpha);
   G.vp = vp.slice ? vp.slice() : vp;
-  { const cw = vp[3] * bpos[0] + vp[7] * bpos[1] + vp[11] * bpos[2] + vp[15]; if (cw > 0.01) G.ballScr = { x: (vp[0] * bpos[0] + vp[4] * bpos[1] + vp[8] * bpos[2] + vp[12]) / cw * 0.5 + 0.5, y: 0.5 - (vp[1] * bpos[0] + vp[5] * bpos[1] + vp[9] * bpos[2] + vp[13]) / cw * 0.5, r: R / cw * 0.5 * h / Math.tan(0.45) / h }; }   // screen position and radius (as a fraction of screen height) for the 2D effects
+  { const cw = vp[3] * bpos[0] + vp[7] * bpos[1] + vp[11] * bpos[2] + vp[15]; if (cw > 0.01) { const k = pj[5] * Math.tan(24 * Math.PI / 180) / 1.5; G.ballScr = { k, x: (vp[0] * bpos[0] + vp[4] * bpos[1] + vp[8] * bpos[2] + vp[12]) / cw * 0.5 + 0.5, y: 0.5 - (vp[1] * bpos[0] + vp[5] * bpos[1] + vp[9] * bpos[2] + vp[13]) / cw * 0.5, r: R / cw * 0.5 / Math.tan(0.45) * k }; } }   // screen position and radius (as a fraction of screen height) for the 2D effects. k: how large things are against that height, 1 on a wide screen, less on an upright phone
   G.dots = dotsFrom(vp, bpos);
   // attached objects: world = T(ball) * R * [lrot | lpos]
   const blink = (rlook.in && !GALCAM) || (kin && kin.gone) || (MODE === 'extra' && EXG === 1 && PAC && PAC.blinkOff);   // Pac-Man stunned: ball, prince and models flash, 10 frames on and 10 off (FUN_00050a4c)
@@ -767,7 +772,7 @@ function drawHud0(dpr) {
     // the whole 60 x 80 cell of the sheet (table 0x8785c: x 1 + 61 col, y 0, 82, 163), so the frames sit on each other like in the original
     const rw = ph * 96 / 152, uk = rw / 96, ux = W - rw - es * 0.04 - 22 * uk, uy = H - ph - es * 0.02 - 12 * uk, fc = fr & 3, fw = fr >> 2;
     const shock = lost && !OPT.classic && UI.OUJI2;   // a failed run: the shocked picture. The original has it beside the crying ones (table 0x879b8) and never shows it, so Classic does not either
-    if (shock) { hx.drawImage(UI.OUJI2, 2, 350, 120, 160, ux, uy, 120 * uk, 160 * uk); if (S.hitWater) hx.drawImage(shockGear(), ux, uy, 120 * uk, 160 * uk); }
+    if (shock) { hx.drawImage(UI.OUJI2, 2, 350, 120, 160, ux, uy, 120 * uk, 160 * uk); if (gearOn()) hx.drawImage(shockGear(), ux, uy, 120 * uk, 160 * uk); }
     else hx.drawImage(S.dashCool > 0 && UI.OUJINS ? UI.OUJINS : UI.OUJI, 2 + 122 * fc, [0, 164, 326][fw], 120, 160, ux, uy, 120 * uk, 160 * uk);
     if (!shock && S.dashCool > 0 && UI.OUJIPUFF && !OFF('puff')) {   // while the dash is forbidden the tired prince breathes out a puff with a tired face (picture by Nonny): it drifts up and left from his head, grows and fades, once every 1.2 s
       // each puff leaves the head in a new random direction, kept on the upper half so it stays on the screen and off his face
@@ -775,7 +780,7 @@ function drawHud0(dpr) {
       const pw = 56 * k * (0.55 + 0.3 * t), pH = 75 * k * (0.55 + 0.3 * t), d = rw * (0.5 + 0.22 * t), hcx = px + rw * 0.5 + Math.cos(a) * d, hcy = py + ph * 0.24 - Math.sin(a) * d;
       hx.save(); hx.shadowColor = '#5a3a1099'; hx.shadowBlur = Math.max(2, rw * 0.05); hx.globalAlpha = 0.92 * (t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8); hx.drawImage(UI.OUJIPUFF, Math.min(W - pw, hcx - pw / 2), hcy - pH / 2, pw, pH); hx.restore();
     }
-    if (!shock && S.hitWater && UI.OUJI2) { const lean = !OPT.classic && fc === 3 && fw, [sx, sy] = OPT.classic ? [24, 10] : SCUBA[fr]; hx.drawImage(UI.OUJI2, 2 + 72 * (lean ? fw - 1 : fc), 2 + 72 * (lean ? 3 : fw), 70, 70, ux + sx * uk, uy + sy * uk, 70 * uk, 70 * uk); }   // in water: the scuba head (GiOUJI2, cells at 1 + 36 col, 1 + 36 row, table 0x878ac), always 12 right and 5 down of the cell (0x33d58). That is up to 5 pixels off, and leaning he has none: outside Classic each head sits where it fits his own, and the two leaning heads of the sheet are used
+    if (!shock && gearOn() && UI.OUJI2) { const lean = !OPT.classic && fc === 3 && fw, [sx, sy] = OPT.classic ? [24, 10] : SCUBA[fr]; hx.drawImage(UI.OUJI2, 2 + 72 * (lean ? fw - 1 : fc), 2 + 72 * (lean ? 3 : fw), 70, 70, ux + sx * uk, uy + sy * uk, 70 * uk, 70 * uk); }   // in water: the scuba head (GiOUJI2, cells at 1 + 36 col, 1 + 36 row, table 0x878ac), always 12 right and 5 down of the cell (0x33d58). That is up to 5 pixels off, and leaning he has none: outside Classic each head sits where it fits his own, and the two leaning heads of the sheet are used
   }
   // touch stick: drawn where it is held, and parked at the lower left on touch screens while idle
   { const p = pads.S, coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches && !(document.body.classList.contains('noscreen') && !OPT.keeptouch); if (p || coarse) { const ps = 150, bx = p ? p.ox : ps * 0.75 + 14, by = p ? p.oy : ch - ps * 0.75 - 18;
@@ -938,13 +943,13 @@ function drawPuffs(W, H, now) {
 // a crash that shakes things off: a star (picture by Nonny)
 function drawBang(W, H, now) {
   const age = now - bang, im = UI.CRASH; if (!im || age > 800 || rlook.in) return; const sc = G.ballScr; if (!sc) return;
-  const k = Math.min(1, age / 200), pop = 0.08 + 1.17 * k * (2 - k), fade = age > 350 ? 1 - (age - 350) / 450 : 1, h = H * 0.2 * pop, w = h * im.width / im.height;   // it starts tiny, grows fast, and fades away
-  hx.save(); hx.globalAlpha = fade; hx.drawImage(im, sc.x * W - w / 2, (sc.y - sc.r) * H - H * 0.13 - h / 2, w, h); hx.restore();
+  const k = Math.min(1, age / 200), pop = 0.08 + 1.17 * k * (2 - k), fade = age > 350 ? 1 - (age - 350) / 450 : 1, h = H * sc.k * 0.2 * pop, w = h * im.width / im.height;   // it starts tiny, grows fast, and fades away
+  hx.save(); hx.globalAlpha = fade; hx.drawImage(im, sc.x * W - w / 2, (sc.y - sc.r - sc.k * 0.13) * H - h / 2, w, h); hx.restore();
 }
 // ---- effects on the 2D layer: speed lines while dashing (GiFx01), a ring when something sticks (GiFx02). Original sprites; the timing is a guess ----
 let fxDash = 0;
 function drawFx() {
-  const sc = G.ballScr, W = hudc.width, H = hudc.height, now = performance.now(), over = S.won || lost;
+  const sc = G.ballScr, W = hudc.clientWidth, H = hudc.clientHeight, now = performance.now(), over = S.won || lost;
   fxDash = (S.dash && !over && S.speed > 0.1) ? Math.min(1, fxDash + 0.12) : Math.max(0, fxDash - 0.08);
   if (fxDash > 0 && UI.FX1 && qs.get('lines') === '1') {   // off by default, the original shows no lines on dash; ?lines=1 shows them
     hx.save(); hx.globalAlpha = 0.5 * fxDash;
@@ -1076,7 +1081,7 @@ function frame(now) {
     if (isFinite(S.timeLimit) && S.timeLimit > 60 && S.frame === Math.round((S.timeLimit - 60) * KSim.FPS) && window.KText) toast = bannerToast(KText.clean(KText.group('REMAIN_1MIN')[0]));   // "1 minute remaining", from FUN_00024xxx: shown when the remaining-frames counter hits 60 s
     if (MODE === 'extra' && !over) exTick();
     if (!over && tFrame() / KSim.FPS >= S.timeLimit) { if (MODE === 'timeattack' || MODE === 'extra') { S.won = true; KSnd.stopBgm(); KSnd.se('KD_SE_game_20'); } else { lost = true; KSnd.stopBgm(); } }   // time attack: running out the clock is how the run ends (sCheckTime), story: failed
-    if (!over) princeAnim(Math.abs(inp.L) > 0.2 || Math.abs(inp.R) > 0.2);
+    if (!over) { gearStep(); princeAnim(Math.abs(inp.L) > 0.2 || Math.abs(inp.R) > 0.2); }
     spawnDust(over);
     acc -= stepDt; n++; G.frames++;
   }
