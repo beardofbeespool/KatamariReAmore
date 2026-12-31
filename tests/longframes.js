@@ -2,7 +2,7 @@
 // Usage: node tests/longframes.js S001 [mode=story] [seconds=60] [limit in ms=8] [slower=1]. Server on 8123. PROFILE=folder BASE=http://localhost:8124/ plays in a browser with an import in it, as players do
 const { chromium } = require('playwright'); const [st, mode = 'story', secs = 60, lim = 8, slow = 1] = process.argv.slice(2); if (!st) { console.log('no stage given'); process.exit(0); }
 (async () => {
-  const O = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'], viewport: { width: 900, height: 500 } }, b = process.env.PROFILE ? await chromium.launchPersistentContext(process.env.PROFILE, O) : await chromium.launch(O), p = await b.newPage(process.env.PROFILE ? undefined : { viewport: O.viewport }), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const O = { args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'], viewport: { width: 900, height: 500 } }, b = process.env.PROFILE ? await chromium.launchPersistentContext(process.env.PROFILE, O) : await chromium.launch(O), p = await b.newPage(process.env.PROFILE ? undefined : { viewport: O.viewport }), errs = []; p.on('pageerror', e => errs.push(e.message)); await p.addInitScript(() => { window.KALONE = true; });
   { const n = await p.context().newCDPSession(p); await n.send('Network.enable'); await n.send('Network.setCacheDisabled', { cacheDisabled: true }); }
   await p.addInitScript(() => {
     const T = window.__T = { tag: {}, cur: null, frames: [], other: [] }, add = (n, ms) => { const k = T.cur || (T.cur = {}); (k[n] = k[n] || [0, 0])[0]++; k[n][1] += ms; };

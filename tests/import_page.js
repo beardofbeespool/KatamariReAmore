@@ -2,7 +2,7 @@
 // node tests/import_page.js <decrypted.ipa>
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext({ viewport: { width: 1000, height: 600 } }), p = await c.newPage(); let bad = 0;
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), c = await b.newContext({ viewport: { width: 1000, height: 600 } }), p = await c.newPage(); let bad = 0; await c.addInitScript(() => { window.KALONE = true; });
   const ok = (n, x, y) => { console.log((x ? 'ok   ' : 'FAIL ') + n + (y !== undefined ? '  ' + y : '')); if (!x) bad = 1; };
   const errs = [], asked = new Map(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED/.test(m.text())) errs.push(m.text()); });
   const U = process.env.BASE || 'http://localhost:8123/', only = process.argv[3] ? process.argv[3].split(',') : null;
