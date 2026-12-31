@@ -49,9 +49,12 @@ const hubUrl = () => 'menu.html?screen=' + (hub === packScreen ? 'pack' : hub ==
 const KT = window.KText;
 
 // The two logos, half a second in, two seconds, half a second out, then the title comes out of white over a second (states 3 to 10 of FUN_0002e8d8, fade kind 0 is white). A tap goes on to the next picture, as in the original
+let titleArt = null;   // the Japanese logo, which is put in later
 function logo() {
-  show('sLogo'); if (KSnd.preBgm) KSnd.preBgm(['KD_BGM_00', 'KD_BGM_01', 'KD_BGM_02']); const g = [$('lg1'), $('lg2')], IN = 0.5, HOLD = 2; let i = 0, t0 = performance.now(), on = true;
-  const next = () => { g[i].style.opacity = 0; i++; t0 = performance.now(); if (i > 1) { on = false; $('sLogo').onclick = null; document.removeEventListener('keydown', next); title(); const b = $('tBlk'); b.style.transition = 'none'; b.style.opacity = 1; void b.offsetWidth; b.style.transition = 'opacity 1s linear'; b.style.opacity = 0; } };
+  show('sLogo'); const ready = Promise.race([Promise.resolve(titleArt).then(() => window.KData && KData.pics($('sTitle'))), new Promise(r => setTimeout(r, 6000))]).catch(() => { });   // the title's pictures, loaded behind the logos
+  if (KSnd.preBgm) KSnd.preBgm(['KD_BGM_00', 'KD_BGM_01', 'KD_BGM_02']); const g = [$('lg1'), $('lg2')], IN = 0.5, HOLD = 2; let i = 0, t0 = performance.now(), on = true;
+  const next = () => { g[i].style.opacity = 0; i++; t0 = performance.now(); if (i > 1) { on = false; $('sLogo').onclick = null; document.removeEventListener('keydown', next); const b = $('tBlk'); b.style.transition = 'none'; b.style.opacity = 1;
+    ready.then(() => { if ($('sLogo').classList.contains('on')) title(); return new Promise(r => { const go = () => ($('sTitle').classList.contains('wait') ? requestAnimationFrame(go) : r()); go(); }); }).then(() => { void b.offsetWidth; b.style.transition = 'opacity 1s linear'; b.style.opacity = 0; }); } };   // the white page of the logos stays until the title is there, or a black picture came between them
   const tick = () => { if (!on) return; const t = (performance.now() - t0) / 1000; g[i].style.opacity = t < IN ? t / IN : t < IN + HOLD ? 1 : Math.max(0, 1 - (t - IN - HOLD) / IN); if (t > 2 * IN + HOLD) next(); requestAnimationFrame(tick); };
   $('sLogo').onclick = next; document.addEventListener('keydown', next); tick();
 }
@@ -268,7 +271,7 @@ async function briefExtra() {
   KLang.dom(document.body); document.documentElement.lang = KT.lang; KT.fit($('box')); const late = ms => new Promise(r => setTimeout(r, ms)), big = window.KUprez && !qs.has('plain') ? KUprez.use() : null;
   await Promise.all([KT.load(), Promise.race([Promise.all([big, document.fonts ? document.fonts.load('22px KRound').catch(() => {}) : null]).catch(() => {}), late(4000)])]); if (big) big.then(left => setTimeout(() => KUprez.make(left), 1500)).catch(() => {});
   if (KT.lang === 'ja') { $('tLogo').style.display = $('tLogoJa').style.display = 'none'; $('tEnc').style.display = 'block'; const put = (i, css) => { i.id = 'tLogoJ'; i.style.cssText = 'position:absolute;pointer-events:none;' + css; $('sTitle').insertBefore(i, $('tEnc')); };
-    KData.ready.then(() => KData.has('ui/LOGOJ/TITLE_L.png') ? KData.img1('ui/LOGOJ/TITLE_L.png').then(i => put(i, 'left:113px;top:0;width:256px;height:256px')) : KData.img1('art/nonny/TITLE_LJ.png').then(i => put(i, 'left:113px;top:-2px;width:408px;height:408px'))).catch(() => { $('tLogoJa').style.display = 'block'; }); }   // from the player's import; else the traced one; else plain text
+    titleArt = KData.ready.then(() => KData.has('ui/LOGOJ/TITLE_L.png') ? KData.img1('ui/LOGOJ/TITLE_L.png').then(i => put(i, 'left:113px;top:0;width:256px;height:256px')) : KData.img1('art/nonny/TITLE_LJ.png').then(i => put(i, 'left:113px;top:-2px;width:408px;height:408px'))).catch(() => { $('tLogoJa').style.display = 'block'; }); }   // from the player's import; else the traced one; else plain text
   if (KT.lang === 'ko') { const L = $('tLogo').children; L[0].style.cssText = 'left:66px;top:4px;width:118px;height:92px;background-image:url(art/nonny/KO.png)'; L[1].style.left = '173px'; L[2].style.left = '254px'; }   // Nonny's Korean lettering
   $('tLang').textContent = KT.LANGS.find(x => x[0] === KT.lang)[1] + ' \u25B8'; $('tLang').onclick = e => { e.stopPropagation(); KT.nextLang(); location.reload(); };
   if (qs.get('screen')) KSnd.bgm('KD_BGM_00'); if (qs.get('screen') === 'pack') packScreen(); else if (qs.get('screen') === 'stage') stageScreen(); else if (qs.get('screen') === 'extra') extraScreen(); else if (qs.get('screen') === 'mode') modeScreen(); else if (qs.get('screen') === 'demo') demo(stageScreen); else logo();

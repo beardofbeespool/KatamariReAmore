@@ -1,0 +1,14 @@
+// The browser's tab shows the app's icon after an import, from the first moment on the next page, also in play.html. A release on 8124: node tests/tabicon.js <ipa>
+const { chromium } = require('playwright'), B = process.env.BASE || 'http://localhost:8124/';
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 844, height: 390 } }), p = await c.newPage(), errs = []; let bad = 0; const ok = (n, k, x) => { console.log((k ? 'ok   ' : 'FAIL ') + n, k ? '' : JSON.stringify(x)); if (!k) bad++; }; p.on('pageerror', e => errs.push(e.message)); const icon = () => p.evaluate(() => { const l = document.querySelectorAll('link[rel="icon"]'); return [l.length, l[0] && l[0].href.slice(0, 40)]; });
+  await p.goto(B + 'import.html'); const a = await icon(); ok('before the import: the port\'s own icon', a[0] === 1 && /icon192/.test(a[1]), a);
+  await p.setInputFiles('input[type=file]', process.argv[2]); await p.waitForFunction(() => [...document.querySelectorAll('button, a')].some(e => /play/i.test(e.textContent) && e.offsetParent), null, { timeout: 180000 });
+  for (const u of ['menu.html', 'play.html', 'game.html?stage=S001&mode=story']) { await p.goto(B + u); await p.waitForFunction(() => /^data:image\/png/.test(document.querySelector('link[rel="icon"]').href), null, { timeout: 20000 }).catch(() => { }); const r = await icon(); ok(u, r[0] === 1 && /^data:image\/png/.test(r[1]), r); }
+  await p.goto(B + 'menu.html', { waitUntil: 'commit' }); await p.waitForFunction(() => window.KPack); const q = await icon(); ok('there at once the second time', /^data:/.test(q[1]), q);
+  if (process.env.SHOTS) require('fs').writeFileSync(process.env.SHOTS + '/tab.png', Buffer.from((await p.evaluate(() => document.querySelector('link[rel="icon"]').href)).split(',')[1], 'base64'));
+  // an import from before the icon was taken: the port's own
+  await p.evaluate(async () => { const K = KPack.KStore, k = await KPack.open(await K.get('pack')), all = []; for (const n of k.names()) if (!/ICON|LOGOJ/.test(n)) all.push({ name: n, data: await k.bytes(n) }); const u = KPack.build(all); await K.put('pack', u.buffer); localStorage.setItem('kam_icon', JSON.stringify(['old', 'data:image/png;base64,AAAA'])); }); await p.goto(B + 'menu.html'); await p.waitForTimeout(4000); const o = await p.evaluate(() => [String(localStorage.getItem('kam_icon')).slice(0, 60), KData.imported, KData.has('ui/ICON/ICON.png'), KData.has('ui/LOGOJ/TITLE_L.png')]); ok('an older import does not keep a wrong one', o[0] === 'null', o);
+  await p.evaluate(() => localStorage.setItem('kl_lang', 'ja')); await p.reload(); await p.waitForTimeout(8500); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/oldimport_ja.png' });
+  ok('no page errors', !errs.length, errs.slice(0, 3)); await b.close(); console.log(bad ? 'FAIL' : 'PASS'); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

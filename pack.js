@@ -55,7 +55,7 @@
   let pack = null, hits = 0, misses = 0;
   // inside play.html the pictures of the menus and the screen stay with that page, one copy for all: a new copy on every page filled the browser's cache of unpacked pictures. A new import starts them afresh
   const SHELL = (() => { try { return typeof document !== 'undefined' && root.parent && root.parent !== root && root.parent.KShell ? root.parent : null; } catch (e) { return null; } })();
-  const shelf = () => { const K = SHELL.KShell, at = pack && pack.meta ? pack.meta.at : 0; if (!K.pics || K.at !== at) { if (K.pics) for (const p of K.pics.values()) SHELL.URL.revokeObjectURL(p.url); K.pics = new Map(); K.at = at; } return K.pics; };
+  const shelf = () => { const K = SHELL.KShell, at = pack && pack.meta ? pack.meta.at : K.at || 0; if (!K.pics || K.at !== at) { if (K.pics) for (const p of K.pics.values()) SHELL.URL.revokeObjectURL(p.url); K.pics = new Map(); K.at = at; } return K.pics; };
   const kept = n => (SHELL && shelf().get(n)) || null;
   function keep(n, b, type, w, h) { const k = kept(n); if (k) return k; const p = { url: SHELL.URL.createObjectURL(new SHELL.Blob([b], { type })), w, h }; p.img = new SHELL.Image(); p.img.src = p.url; shelf().set(n, p); return p; }
   const norm = u => String(u).split('?')[0].split('#')[0].replace(/^\.?\//, '');
@@ -130,9 +130,19 @@
     return { has: n => pk.has(n) || au.has(n), names: () => pk.names().concat(meta.audio), size: n => pk.size(n), bytes: async n => au.has(n) ? new Uint8Array(await KStore.get(n)) : pk.bytes(n), async read(n) { return au.has(n) ? KStore.get(n) : pk.read(n); }, meta };
   }
   const flag = () => { try { return localStorage.getItem('kimport') === '1'; } catch (e) { return false; } };
+  // The browser's tab shows the icon of the app, from the player's import, with round corners. The small picture is kept, so it is there from the start the next time
+  function tabIcon(url) { for (const d of SHELL ? [document, SHELL.document] : [document]) { let l = d.querySelector('link[rel="icon"]'); if (!l) { l = d.createElement('link'); l.rel = 'icon'; d.head.append(l); } if (l.href !== url) l.href = url; } }
+  async function appIcon() {
+    try {
+      const n = 'ui/ICON/ICON.png', key = String(pack.meta && pack.meta.at), was = JSON.parse(localStorage.getItem('kam_icon') || 'null'); if (was && was[0] === key) return; if (!pack.has(n)) { localStorage.removeItem('kam_icon'); return; }
+      const i = await KData.img1(n), S = 96, c = document.createElement('canvas'), x = c.getContext('2d'), r = S * 0.2; c.width = c.height = S; x.beginPath(); x.moveTo(r, 0); x.arcTo(S, 0, S, S, r); x.arcTo(S, S, 0, S, r); x.arcTo(0, S, 0, 0, r); x.arcTo(0, 0, S, 0, r); x.closePath(); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, S, S);
+      const url = c.toDataURL('image/png'); tabIcon(url); localStorage.setItem('kam_icon', JSON.stringify([key, url]));
+    } catch (e) { }
+  }
+  if (typeof document !== 'undefined' && flag()) { try { const k = JSON.parse(localStorage.getItem('kam_icon') || 'null'); if (k) tabIcon(k[1]); } catch (e) { } }
   if (typeof indexedDB !== 'undefined' && typeof document !== 'undefined' && flag() && !/[?&](kpk|noimport)=/.test(root.location.search)) KData.ready = (async () => {
     const s = await openStore(); if (!s) { localStorage.removeItem('kimport'); return; }
-    KData.imported = true; KData.mount(s); if (document.readyState === 'loading') await new Promise(ok => document.addEventListener('DOMContentLoaded', ok)); await KData.cssFix();
+    KData.imported = true; KData.mount(s); appIcon(); if (document.readyState === 'loading') await new Promise(ok => document.addEventListener('DOMContentLoaded', ok)); await KData.cssFix();
   })().catch(e => { console.error('import', e); });
   // The public release has no game files on the server (tools/make_release.js writes KNOGAME into the page): without an import, go to the import page
   if (root.KNOGAME && typeof document !== 'undefined' && !/[?&]kpk=/.test(root.location.search)) KData.ready = KData.ready.then(() => { if (!KData.imported) { root.location.replace('import.html'); return new Promise(() => { }); } });

@@ -54,6 +54,15 @@ async function build(app, K, ctx) {
     files['ui/' + name + '/sizes.json'] = JSON.stringify(sizes);
   }
 
+  // the picture of the app, for the browser's tab (pack.js). A plain PNG; some IPAs do not have it
+  const art = byName.get('itunesartwork');
+  if (art !== undefined) {
+    try {
+      const u8 = await app.read(art);
+      if (u8.length > 100 && u8[0] === 0x89 && u8[1] === 0x50 && u8[12] === 0x49) files['ui/ICON/ICON.png'] = u8;
+    } catch (e) { }
+  }
+
   return files;
 }
 
