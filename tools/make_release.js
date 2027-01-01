@@ -2,7 +2,7 @@
 // node tools/make_release.js <output folder>
 'use strict';
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), out = process.argv[2]; if (!out) { console.error('usage: node tools/make_release.js <output folder>'); process.exit(1); }
-const FILES = ['index.html', 'play.html', 'menu.html', 'game.html', 'import.html', 'ui.css', 'pack.js', 'ipa.js', 'imp_intro.js', 'import_worker.js', 'audio.js', 'game.js', 'galaga.js', 'pacman.js', 'intro.js', 'lang.js', 'ko.js', 'load.js', 'menu.js', 'options.js', 'pad.js', 'pause.js', 'sim.js', 'text.js', 'thumb.js', 'uprez.js', 'serve.py', 'serve.bat', '.nojekyll'];
+const FILES = ['index.html', 'play.html', 'menu.html', 'game.html', 'import.html', 'saves.html', 'ui.css', 'pack.js', 'ipa.js', 'imp_intro.js', 'import_worker.js', 'audio.js', 'game.js', 'galaga.js', 'pacman.js', 'intro.js', 'lang.js', 'ko.js', 'load.js', 'menu.js', 'options.js', 'pad.js', 'pause.js', 'saves.js', 'sim.js', 'text.js', 'thumb.js', 'uprez.js', 'serve.py', 'serve.bat', '.nojekyll'];
 const FONTS = ['fonts/MPLUSRounded1c-Bold.ttf', 'fonts/OFL.txt'];
 const FANART = ['ui/GAMEDT2x/GiOUJI_NS.png', 'ui/GAMEDT2x/OUJI_TIRED_PUFF.png', 'art/nonny/RE.png', 'art/nonny/TITLE_RE.png', 'art/nonny/CRASH.png', 'art/nonny/KO.png', 'art/nonny/ENCORE.png'];   // drawn by Nonny for this port, not in the IPA
 const imp = fs.readdirSync(path.join(root, 'imp')).filter(f => f.endsWith('.js')).map(f => 'imp/' + f); let n = 0, size = 0;

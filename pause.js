@@ -11,6 +11,7 @@ const PM = (() => {
     ['Controls', [['keys', 'Keys and Buttons', 'Keyboard, mouse, and gamepad'], ['rumble', 'Rumble', 'Gamepad'], ['kbsmooth', 'Smooth keyboard steering'], ['keeptouch', 'Always show touch buttons']]],
     ['Sound', [['sound', 'Sound'], ['music', 'Music'], ['sfx', 'Sound effects'], ['quiet', 'Repeating object sounds', '', true]]],
     ['Modes', [['perfect', 'Easier Perfect', 'Exact Size within 1 percent'], ['pachud', 'Dots left', 'Pac-Man'], ['combo3', 'Combo for any three tricks', 'Kuma'], ['safe', 'No harm', 'Pac-Man ghosts and Galaga bullets']]],
+    ...(MENU ? [['Save Data', [['saves', 'Back up or move your save']]]] : []),   // not in a run: it is a page of its own, and going there would end the run
     ...(window.KNOGAME ? [] : [['Debug', [['viewer', 'Viewer', 'Every model and stage, in a new tab']]]]),
   ];
   const tabId = name => 'pT' + name.replace(/ /g, '');
@@ -58,6 +59,7 @@ const PM = (() => {
     const b = el('button', 'pmRow'), t = el('span', 'pmName', tr(name)), pre = PKEYS.includes(k); b.id = 'pO_' + k; if (pre && easyOnly(k)) t.append(el('i', 'pmEasy', tr('Easy'))); b.append(t); if (hint) t.append(el('small', '', tr(hint)));
     if (k === 'keys') { b.append(el('span', 'pmVal', tr('Open'))); b.onclick = () => go('keys'); return b; }
     if (k === 'lang') { t.prepend(svg(20, 20, '<circle cx="10" cy="10" r="8"/><ellipse cx="10" cy="10" rx="3.6" ry="8"/><path d="M2 10h16M3.4 5.8h13.2M3.4 14.2h13.2"/>', 'pmGlobe')); b.append(el('span', 'pmVal', KText.LANGS.find(l => l[0] === KText.lang)[1])); b.onclick = () => go('lang'); return b; }   // the globe helps whoever is stuck in a language they cannot read
+    if (k === 'saves') { b.append(el('span', 'pmVal', tr('Open'))); b.onclick = () => { click(); location.href = 'saves.html'; }; return b; }
     if (k === 'viewer') { b.append(el('span', 'pmVal', tr('Open'))); b.onclick = () => { click(); window.open('viewer.html', '_blank'); }; return b; }
     if (k === 'light' || k === 'tex') b.append(el('span', 'pmVal', tr(k === 'light' ? LIGHTS[SET.light][0] : FILTERS[SET.filter])));
     else { const on = k === 'sound' ? !KSnd.isMuted() : !!OPT[k] !== !!inv; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', on); if (pre) { b.append(marks(k, inv)); b.setAttribute('aria-description', tr('Preset') + ': ' + (SETS.filter(([n]) => inSet(n, k, inv)).map(([, n]) => tr(n)).join(', ') || '\u2013')); } b.append(ring()); }

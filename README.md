@@ -122,6 +122,10 @@ Each preset is a set of switches, and you can change any of them in Options, in 
 
 Lighting, textures, volume, rumble, an FPS counter, and always showing the touch buttons are in the options too. The language is on the title screen, and in the options on the UI Display page.
 
+## Save data
+
+Your progress stays in your browser. **Options > Save Data** exports it to one file, which you can keep as a backup or import in another browser or on another device. Importing only adds: of two records, the better one stays.
+
 ## Run it locally
 
 `python3 serve.py`, or `serve.bat` on Windows, then open the address it prints. There is no build step.
@@ -131,9 +135,10 @@ Lighting, textures, volume, rumble, an FPS counter, and always showing the touch
 - `menu.html`, `game.html`, `import.html`, and the scripts next to them: the web version, in plain JavaScript and WebGL
 - `sim.js`: rules and physics. `game.js`: drawing and HUD. `menu.js` and `pause.js`: menus
 - `ipa.js`, `import_worker.js`, and `imp/`: the importer, which builds the game from an IPA
+- `saves.js` and `saves.html`: the save as a file
 - `uprez.js`: enlarges and sharpens the menu pictures during the import
 - `native/`: the native version, in C with SDL3. Build steps are in [native/README.md](native/README.md)
-- `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`
+- `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`. `saves.js` and `saves_page.js` do not
 - [SPEC.md](SPEC.md): the app's file formats
 
 ## License
