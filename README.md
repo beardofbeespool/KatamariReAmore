@@ -1,6 +1,16 @@
 # Katamari Re-Amore
 
-> This is a fork of [heyjonanderson/KatamariReAmore](https://github.com/heyjonanderson/KatamariReAmore). It adds a [Docker setup](docker/README.md) to run the browser version and to build the Linux and Android versions, and a way to [export and import your save](docker/README.md#save-data). The game itself is Jon Anderson's work, with artwork by NonnyJonny.
+> This is a fork of [heyjonanderson/KatamariReAmore](https://github.com/heyjonanderson/KatamariReAmore). The game itself is Jon Anderson's work, with artwork by NonnyJonny.
+>
+> **What is different here**
+>
+> - **Save Data**: export your progress to a file and import it again, in the browser, Linux, and Android versions. [How it works](docker/README.md#save-data)
+> - **Linux** as an AppImage: one file, no installing. [How to start it](docker/README.md#the-linux-version)
+> - **Android**: an app to install, and the exported save gets a sensible file name
+> - **Docker**: run the browser version on your own computer, and build the Linux and Android versions without installing any tools. [Guide](docker/README.md)
+> - **Gamepads** in the native versions: one that is plugged in before the first start works right after the import, and with several connected, the one you press a button on counts
+>
+> **Downloads** are on the [Releases page](https://github.com/beardofbeespool/KatamariReAmore/releases). None of them contains game files.
 
 A fan port of Katamari Amore, the 2011 iOS game (version 1.3.2). It runs in a browser on phones, tablets, and computers. Native versions for Windows, Mac, Linux, and Android are coming later.
 

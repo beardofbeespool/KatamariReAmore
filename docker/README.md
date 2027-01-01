@@ -12,7 +12,7 @@ There are three recipes here:
 | Recipe | What you get |
 |---|---|
 | `web.Dockerfile` | The browser version on a small web server. Compose uses this one |
-| `linux.Dockerfile` | The native Linux program |
+| `linux.Dockerfile` | The native Linux program, as an AppImage |
 | `android.Dockerfile` | The Android app (APK) |
 
 None of them contains game files. You bring your own decrypted IPA, as the [main README](../README.md#setup) explains.
@@ -93,26 +93,38 @@ The browser, Linux, and Android versions all use the same file. The one thing th
 On Linux it also works from a terminal, for example for a nightly backup:
 
 ```bash
-./katamari --export-save ~/katamari-save.json
+./KatamariReAmore-x86_64.AppImage --export-save ~/katamari-save.json
 ```
 
 ```bash
-./katamari --import-save ~/katamari-save.json
+./KatamariReAmore-x86_64.AppImage --import-save ~/katamari-save.json
 ```
 
-## Build the Linux version
+## The Linux version
+
+It is an **AppImage**: the whole program in one file, which runs on nearly every desktop Linux without installing anything.
+
+1. Download `KatamariReAmore-x86_64.AppImage` from the [Releases page](https://github.com/beardofbeespool/KatamariReAmore/releases), or build it yourself, see below.
+
+2. Allow it to run. Linux does not start a downloaded file until you say that it is a program. In most file managers: right-click, Properties, "Executable" or "Allow running as a program". Or in a terminal:
+
+   ```bash
+   chmod +x KatamariReAmore-x86_64.AppImage
+   ```
+
+3. Double-click it, and choose your IPA the first time.
+
+It needs a system about as new as Ubuntu 22.04, Debian 12, Fedora 36, or SteamOS 3. To remove it, delete the file.
+
+**If it says something about FUSE:** an AppImage opens itself like a USB stick, and FUSE is the part of Linux that does this. Without it, the program can unpack itself for each start instead:
 
 ```bash
-docker build -f docker/linux.Dockerfile --output dist .
+./KatamariReAmore-x86_64.AppImage --appimage-extract-and-run
 ```
 
-`-f` picks the recipe, `--output dist` puts the result into the folder `dist` instead of keeping an image, and the dot at the end means "use the files of this folder".
+Its data is in `~/.local/share/KatamariReAmore/`, not in the AppImage, so you can replace the file with a newer one at any time: `katamari.kpk` is the game built from your IPA, `save.txt` is your save.
 
-You get `dist/KatamariReAmore-linux-x86_64.tar.gz`. Unpack it, and start `katamari` in the folder. It needs Ubuntu 22.04, Debian 12, Fedora 36, SteamOS 3, or anything newer, and a desktop.
-
-Its data is in `~/.local/share/KatamariReAmore/`: `katamari.kpk` is the game built from your IPA, `save.txt` is your save.
-
-**Controller:** plug it in or pair it, and it works, also while the game is running. With several connected, the one you last touched counts. If nothing happens, ask Linux which controllers it sees:
+**Controller:** plug it in or pair it, and it works, also while the game is running. With several connected, the one you press a button on counts. If nothing happens, ask Linux which controllers it sees:
 
 ```bash
 grep . /sys/class/input/js*/device/name
@@ -120,7 +132,19 @@ grep . /sys/class/input/js*/device/name
 
 If yours is not in the list, Linux does not know it yet, and no game can use it: try another cable or pair it again. If it is there, the problem is in the game.
 
-## Build the Android version
+### Build it yourself
+
+```bash
+docker build -f docker/linux.Dockerfile --output dist .
+```
+
+`-f` picks the recipe, `--output dist` puts the result into the folder `dist` instead of keeping an image, and the dot at the end means "use the files of this folder". The last step, [native/appimage.sh](../native/appimage.sh), packs the program and its fonts and pictures into the one file.
+
+## The Android version
+
+Download `KatamariReAmore-android.apk` from the [Releases page](https://github.com/beardofbeespool/KatamariReAmore/releases) on your phone and open it. Android asks if you want to allow apps from this source, because it does not come from the Play Store. Put your IPA on the phone as well: the app asks for it the first time, and after that the IPA can go.
+
+### Build it yourself
 
 ```bash
 docker build -f docker/android.Dockerfile --output dist .
@@ -128,9 +152,7 @@ docker build -f docker/android.Dockerfile --output dist .
 
 The first time this downloads about 2 GB of Google's tools and takes a while. Docker remembers finished steps, so the next build only does what changed. You get two files in `dist`:
 
-- **`KatamariReAmore-android.apk`**: the app. Copy it to your phone and open it. Android asks if you want to allow apps from this source, because it does not come from the Play Store.
+- **`KatamariReAmore-android.apk`**: the app. Copy it to your phone and open it.
 - **`android-debug.keystore`**: the key the app was signed with. **Keep it.** Android only installs an update over an app when both have the same signature. The next build finds the key in `dist` and uses it again. Without it you would have to uninstall the app first, and that deletes your save.
 
-Put your IPA on the phone as well. The app asks for it the first time, builds its data in about 20 seconds, and after that the IPA can go.
-
-The APKs that GitHub Actions builds are signed with a new key every time. **Export your save before you go from one of those to another**, because you have to uninstall the old one.
+The app from the Releases page, the one you build, and the ones that GitHub Actions builds for every change all have different keys. **Export your save before you go from one of them to another**, because you have to uninstall the old one.
