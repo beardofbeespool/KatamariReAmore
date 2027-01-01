@@ -112,6 +112,14 @@ You get `dist/KatamariReAmore-linux-x86_64.tar.gz`. Unpack it, and start `katama
 
 Its data is in `~/.local/share/KatamariReAmore/`: `katamari.kpk` is the game built from your IPA, `save.txt` is your save.
 
+**Controller:** plug it in or pair it, and it works, also while the game is running. With several connected, the one you last touched counts. If nothing happens, ask Linux which controllers it sees:
+
+```bash
+grep . /sys/class/input/js*/device/name
+```
+
+If yours is not in the list, Linux does not know it yet, and no game can use it: try another cable or pair it again. If it is there, the problem is in the game.
+
 ## Build the Android version
 
 ```bash
