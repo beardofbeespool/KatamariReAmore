@@ -48,6 +48,9 @@ jobs:
       - name: No game files in it
         run: |
           (7z l out/*.zip || unzip -l out/*.zip || tar tzf out/*.gz) 2>/dev/null > list.txt; grep -q "katamari\|Katamari" list.txt; ! grep -iE "\.(caf|kpk|ipa|dat)" list.txt
+      - name: Save files go between this version and the web version
+        if: matrix.name == 'linux'
+        run: node tests/saves.js && node tests/native_saves.js "$PWD/build/katamari"
       - name: OpenGL without a graphics card (Windows)
         if: matrix.name == 'windows'
         run: |

@@ -6,7 +6,7 @@
 #include "kstr.h"
 #include "ktext.h"
 enum { KS_LOGO, KS_TITLE, KS_PACK, KS_STAGE, KS_MODE, KS_KING, KS_PLAY, KS_RESULT, KS_STORY, KS_EXTRA, KS_RECORDS, KS_ALBUM, KS_OPTIONS, KS_XSEL };
-enum { KC_NONE, KC_START, KC_RESTART, KC_LEAVE, KC_STOP, KC_QUIT, KC_LANG, KC_OPTIONS, KC_FULL, KC_REPORT };      /* what the host has to do: start P-less stage and mode, start again, leave the run, end an Exact Size or Eternal run, close the program, load the texts of the new language */
+enum { KC_NONE, KC_START, KC_RESTART, KC_LEAVE, KC_STOP, KC_QUIT, KC_LANG, KC_OPTIONS, KC_FULL, KC_REPORT, KC_EXPORT, KC_IMPORT };      /* what the host has to do: start P-less stage and mode, start again, leave the run, end an Exact Size or Eternal run, close the program, load the texts of the new language; EXPORT and IMPORT: ask for a file and do it (ksaveio.h), then kui_told */
 enum { KA_NONE, KA_UP, KA_DOWN, KA_LEFT, KA_RIGHT, KA_OK, KA_BACK, KA_PAUSE, KA_STOP, KA_PAGEUP, KA_PAGEDOWN, KA_HIDE /* KA_PAUSE without a sound: the window is no longer in front */, KA_ESC /* pause in a run, back in the menus, quit on the title */ };
 enum { KB_UP, KB_DOWN, KB_LEFT, KB_RIGHT, KB_DASH, KB_TURN, KB_LOOK, KB_STOP, KB_PAUSE, KB_AGAIN, KB_SOUND, KB_EYES, KB_N };   /* what keys and buttons do (KKeys in pad.js) */
 enum { KB_MOUSE = 1000, KB_EMPTY = -1, KB_CANCEL = -2 };                         /* a key is SDL's scancode, or KB_MOUSE and the mouse button; a gamepad button has the browser's number */
@@ -41,5 +41,7 @@ int  kui_boundTo(const KUi *U, int v, int pad);                                /
 int  kui_waits(const KUi *U);                                                  /* 1: the next key or mouse button is a new one, 2: the next gamepad button */
 void kui_bind(KUi *U, int v);                                                  /* that one, KB_EMPTY, or KB_CANCEL */
 void kui_namer(KUi *U, const char *(*name)(int key));                          /* what is written on a key */
+void kui_told(KUi *U, const char *text);                                       /* how KC_EXPORT or KC_IMPORT went, a text of klang.h. It stays on the page until the player leaves it */
+void kui_rebind(KUi *U);                                                       /* the keys from the save again, after an import */
 void kui_choice(const KUi *U, int *stage, int *mode);                          /* for KC_START */
 #endif

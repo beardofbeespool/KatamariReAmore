@@ -126,7 +126,7 @@ Lighting, textures, volume, rumble, an FPS counter, and always showing the touch
 
 ## Save data
 
-Your progress stays in your browser. **Options > Save Data** exports it to one file, which you can keep as a backup or import in another browser or on another device. Importing only adds: of two records, the better one stays.
+Your progress stays on your device. **Options > Save Data** exports it to one file, which you can keep as a backup or import on another device. The browser and the native versions read the same file. Importing only adds: of two records, the better one stays.
 
 ## Run it locally
 
@@ -140,7 +140,7 @@ Your progress stays in your browser. **Options > Save Data** exports it to one f
 - `saves.js` and `saves.html`: the save as a file
 - `uprez.js`: enlarges and sharpens the menu pictures during the import
 - `native/`: the native version, in C with SDL3. Build steps are in [native/README.md](native/README.md)
-- `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`. `saves.js` and `saves_page.js` do not
+- `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`. `saves.js`, `native_saves.js`, and `saves_page.js` do not
 - [SPEC.md](SPEC.md): the app's file formats
 
 ## License

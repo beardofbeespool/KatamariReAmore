@@ -1,4 +1,4 @@
-// Save data as one file: what saves.html writes and reads. Nothing in it is tied to the browser, so the native version can use the same file one day.
+// Save data as one file: what saves.html writes and reads, and what the native version's "Export save" and "Import save" use too (native/ksaveio.c).
 //
 // The game keeps its progress in the browser's localStorage, spread over several entries (kam_rec, kam_col, kam_opt, ...). That storage belongs to one
 // browser at one address, and the player cannot get at it. Here it is put together into one readable JSON file:
