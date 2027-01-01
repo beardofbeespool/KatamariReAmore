@@ -1,3 +1,6 @@
+## v1.2.0
+- New option: One-stick control for gamepads, in Options under Controls. Either stick rolls and steers, like the stick on a touch screen
+
 ## v1.1.0
 - Options > Save Data exports your progress to a file and imports it again. The browser, Linux, and Android versions use the same file, and importing never takes progress away
 - Linux is one file that runs without installing

@@ -89,6 +89,8 @@ The two sticks are the two sides of the katamari, like in the console games.
 | D-pad or left stick, A, and B | Menus: move, pick, and go back |
 | LB and RB | Turn pages in the Collection |
 
+To play with one stick, turn on One-stick control in Options, under Controls. Either stick then rolls and steers, like the stick on a touch screen. Dash with RT or A.
+
 Restart and sound have no button to start with, but you can give them one.
 
 The gamepad rumbles when you bump into things. You can turn that off in Options, under Controls. On the web it needs a browser with gamepad rumble, like Chrome or Edge.
