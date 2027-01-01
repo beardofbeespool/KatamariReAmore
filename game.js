@@ -1338,7 +1338,7 @@ function galInit() {
   GAL = KGal.create(GALD, ctx, 1); EX.started = false;
 }
 function galRead() {   // OujiCtrlGalaga_GetMoveParam: only left and right, a dead zone of 0.3, power (|input| - 0.3) / 0.7, no dash and no U-turn
-  let x = kbX(); const p = pads.S; if (p) x = (p.x - p.ox) / PAD_R; x = Math.max(-1, Math.min(1, x));
+  let x = kbX(); const p = pads.S, gp = window.KPad && KPad.state; if (p) x = (p.x - p.ox) / PAD_R; else if (gp && gp.connected && gp.used > lastKb && (gp.lx || gp.rx)) x = Math.abs(gp.lx) > Math.abs(gp.rx) ? gp.lx : gp.rx; x = Math.max(-1, Math.min(1, x));
   const pw = Math.abs(x) < 0.3 ? 0 : (Math.abs(x) - 0.3) / 0.7;
   return { L: pw, R: pw, side: pw ? Math.sign(x) * (GALROLL() ? -1 : 1) : 0, pw, dash: false, flip: false };
 }

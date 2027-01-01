@@ -18,7 +18,7 @@ static int opt(const KUi *U, int i) { char k[32]; snprintf(k, sizeof k, "opt.%s"
 static void setOpt(KUi *U, int i, int v) { char k[32]; snprintf(k, sizeof k, "opt.%s", OPT[i].key); ksave_set(U->V, k, v); }
 static int preOf(int i, int p) { return p == 0 ? OPT[i].amore : p == 1 ? OPT[i].classic : OPT[i].easy; }
 static int look(const KUi *U, const char *k) { return (int)ksave_get(U->V, k, 0); }
-static int preset(const KUi *U) { int p, i; if (look(U, "opt.light") || look(U, "opt.tex")) return -1; for (p = 0; p < 3; p++) { for (i = 0; i < NOPT; i++) if (opt(U, i) != preOf(i, p)) break; if (i == NOPT) return p; } return -1; }
+static int preset(const KUi *U) { int p, i; if (look(U, "opt.light") || look(U, "opt.tex")) return -1; for (p = 0; p < 3; p++) { for (i = 0; i < NOPT; i++) if (strcmp(OPT[i].key, "keeptouch") && opt(U, i) != preOf(i, p)) break; if (i == NOPT) return p; } return -1; }
 /* Wide view belongs to Amore and Easy now: on once for whoever plays one of these sets */
 static void wideOnce(KUi *U) { int p, i; if (ksave_get(U->V, "mig1227", 0)) return; for (i = 0; i < NOPT; i++) if (strcmp(OPT[i].key, "dots") && opt(U, i) != preOf(i, 1)) break; if (i == NOPT) ksave_set(U->V, "opt.dots", 0); for (p = 0; p < 3; p += 2) { for (i = 0; i < NOPT; i++) if (strcmp(OPT[i].key, "wide") && strcmp(OPT[i].key, "safe") && opt(U, i) != preOf(i, p)) break; if (i == NOPT) ksave_set(U->V, "opt.wide", 1); } ksave_set(U->V, "mig1227", 1); }
 static void safeOnce(KUi *U) { int i; if (ksave_get(U->V, "opt.safe", -1) >= 0) return; for (i = 0; i < NOPT; i++) if (strcmp(OPT[i].key, "safe") && opt(U, i) != preOf(i, 2)) break; ksave_set(U->V, "opt.safe", i == NOPT); }   /* on for saved Easy settings only */
@@ -31,7 +31,7 @@ static const char *hintOf(const KUi *U, int p) {
   for (i = 0; i < 4; i++) { if (i == 3 && !(U->scr == KS_PLAY && U->slot == 6)) break; snprintf(k, sizeof k, "own.%s", OPT[H[i]].key); if (now ? opt(U, H[i]) : ksave_get(U->V, k, 0) != 0) return "An Easy option is on, so no records"; } return SETH[3]; }
 /* a set of your own is kept, so it can be picked again after trying another one */
 static void keepSet(KUi *U) { int i; char k[40]; if (preset(U) >= 0) return; for (i = 0; i < NOPT; i++) { snprintf(k, sizeof k, "own.%s", OPT[i].key); ksave_set(U->V, k, opt(U, i)); } ksave_set(U->V, "own.light", look(U, "opt.light")); ksave_set(U->V, "own.tex", look(U, "opt.tex")); ksave_set(U->V, "own", 1); }
-static void pickSet(KUi *U, int p) { int i; char k[40]; keepSet(U); for (i = 0; i < NOPT; i++) { snprintf(k, sizeof k, "own.%s", OPT[i].key); setOpt(U, i, p < 3 ? preOf(i, p) : ksave_get(U->V, k, OPT[i].amore) != 0); } ksave_set(U->V, "opt.light", p < 3 ? 0 : look(U, "own.light")); ksave_set(U->V, "opt.tex", p < 3 ? 0 : look(U, "own.tex")); U->cmd = KC_OPTIONS; }
+static void pickSet(KUi *U, int p) { int i; char k[40]; keepSet(U); for (i = 0; i < NOPT; i++) { if (!strcmp(OPT[i].key, "keeptouch")) continue;   /* no part of the sets */ snprintf(k, sizeof k, "own.%s", OPT[i].key); setOpt(U, i, p < 3 ? preOf(i, p) : ksave_get(U->V, k, OPT[i].amore) != 0); } ksave_set(U->V, "opt.light", p < 3 ? 0 : look(U, "own.light")); ksave_set(U->V, "opt.tex", p < 3 ? 0 : look(U, "own.tex")); U->cmd = KC_OPTIONS; }
 
 /* ---- parts ---- */
 static void band(KUi *U, double y0, double y1) { int a = (int)floor(U->sy + y0 * U->ss + 0.5), b = (int)floor(U->sy + y1 * U->ss + 0.5); kdraw_clip(U->D, 0, U->ph - b, U->pw, b > a ? b - a : 1); }
