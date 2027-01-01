@@ -2,6 +2,8 @@
 
 > This is a fork of [heyjonanderson/KatamariReAmore](https://github.com/heyjonanderson/KatamariReAmore). The game itself is Jon Anderson's work, with artwork by NonnyJonny.
 >
+> **Play this version in the browser:** [beardofbeespool.github.io/KatamariReAmore](https://beardofbeespool.github.io/KatamariReAmore/). You need your own IPA, see [Setup](#setup). A browser keeps a separate save for each address, so to bring one from the Docker version, [export it there and import it here](docker/README.md#save-data). A save from Jon's page can't come along, because that version has no export yet.
+>
 > **What is different here**
 >
 > - **Save Data**: export your progress to a file and import it again, in the browser, Linux, and Android versions. [How it works](docker/README.md#save-data)
@@ -24,7 +26,7 @@ There are no game files in this repo. You need your own copy of the iOS app as a
 
 If you've misplaced your copy, I'm sure someone on the INTERNET has ARCHIVEd it.
 
-1. Open the [game page](https://heyjonanderson.github.io/KatamariReAmore/) and drop your IPA on it.
+1. Open the [game page](https://beardofbeespool.github.io/KatamariReAmore/) and drop your IPA on it.
 2. Wait. It takes under a minute and about 250 MB of browser storage.
 3. Press Play.
 
