@@ -294,6 +294,7 @@ function readInput() {
   const gp = window.KPad && KPad.state;
   if (gp && gp.connected && gp.used > lastKb && (gp.l[0] || gp.l[1] || gp.r[0] || gp.r[1] || !(kbX() || kbY()))) {
     // both sticks go to the engine as full vectors, so the ball rolls at any angle (sim readCtrl, OujiCtrl4.cppi). Before, only straight up or down and sideways got through
+    if (OPT.onestick) { const v = Math.hypot(...gp.r) > Math.hypot(...gp.l) ? gp.r : gp.l, sk = KSim.padSticks(v[0], v[1]), cl = x => Math.max(-1, Math.min(1, x)); return { L: cl(sk[0][1]), R: cl(sk[1][1]), pad: v, dash: gp.dash || act('dash'), flip: gp.flip || act('turn') }; }   // option: either stick alone, with the steering of the touch stick
     const l = gp.l, r = gp.r, len = v => Math.hypot(v[0], v[1]) * (v[1] < 0 ? -1 : 1);
     return { L: len(l), R: len(r), sticks: [l, r], dash: gp.dash || act('dash'), flip: gp.flip || act('turn') };
   }   // console layout: the sticks are the two sides of the ball (pad.js)

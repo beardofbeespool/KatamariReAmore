@@ -8,7 +8,7 @@ const PM = (() => {
     ['Rolling', [['climbfast', 'Climb faster'], ['climb', 'Climb straight up', 'No sliding sideways on walls'], ['refill', 'Dash refills', 'When you stop dashing'], ['dashinf', 'Endless dash'], ['nocrumble', 'Nothing falls off', 'When you crash'], ['convfast', 'Objects sink in faster'], ['minute', 'Extra minute', 'From the next restart'], ['settle', 'Calm start', 'No drop or bounce on big stages'], ['gatepass', 'Open first gateway', 'Space Colony'], ['royalwarp', 'Royal Warp', 'The King says sorry when you fall off']]],
     ['View', [['wide', 'Wide view'], ['far', 'See far', 'Nothing disappears in the distance'], ['light', 'Lighting'], ['tex', 'Textures'], ['ballflat', 'Flat light on the ball'], ['cutout', 'See-through view', 'When something blocks the ball'], ['cutbig', 'Bigger see-through opening']]],
     ['UI Display', [...(MENU ? [['lang', 'Language']] : []), ['pickleft', 'Last object at bottom left'], ['dots', 'Dotted line to the last object'], ['bkclock', 'Katamari Damacy clock', 'The hand turns once a minute'], ['modetext', 'Mode text', 'Under the size'], ['sizeroll', 'Sizes in the Collection', 'How big to be to roll it up'], ['fps', 'FPS counter', 'Frames per second']]],
-    ['Controls', [['keys', 'Keys and Buttons', 'Keyboard, mouse, and gamepad'], ['rumble', 'Rumble', 'Gamepad'], ['kbsmooth', 'Smooth keyboard steering'], ['keeptouch', 'Always show touch buttons']]],
+    ['Controls', [['keys', 'Keys and Buttons', 'Keyboard, mouse, and gamepad'], ['rumble', 'Rumble', 'Gamepad'], ['onestick', 'One-stick control', 'Gamepad'], ['kbsmooth', 'Smooth keyboard steering'], ['keeptouch', 'Always show touch buttons']]],
     ['Sound', [['sound', 'Sound'], ['music', 'Music'], ['sfx', 'Sound effects'], ['quiet', 'Repeating object sounds', '', true]]],
     ['Modes', [['perfect', 'Easier Perfect', 'Exact Size within 1 percent'], ['pachud', 'Dots left', 'Pac-Man'], ['combo3', 'Combo for any three tricks', 'Kuma'], ['safe', 'No harm', 'Pac-Man ghosts and Galaga bullets']]],
     ...(window.KNOGAME ? [] : [['Debug', [['viewer', 'Viewer', 'Every model and stage, in a new tab']]]]),
@@ -75,7 +75,7 @@ const PM = (() => {
     options() {
       const h = top(), pre = el('div', 'pmPre'), say = el('div', 'pmPreT'); say.append(el('b', '', tr('Preset')), el('span', current() === 'custom' ? 'own' : '', tr(hintOf(current())))); pre.append(say, sets(false)); h.append(pre); const tabs = el('div', 'pmTabs'), P = el('div', 'pmPanel');
       PAGES.forEach(([name], i) => { const b = button(tr(name), () => { if (page !== i) { click(); page = i; draw(); } }, { cls: i === page ? 'on' : '', id: tabId(name) }); b.setAttribute('aria-pressed', i === page); tabs.append(b); });
-      if (PAGES[page][1].some(o => PKEYS.includes(o[0]))) P.append(cols()); for (const o of PAGES[page][1]) P.append(row(o)); if (PAGES[page][0] === 'Controls') { const u = el('ul', 'pmHelp'); for (const s of HELP) u.append(el('li', '', tr(s))); P.append(u); }
+      if (PAGES[page][1].some(o => PKEYS.includes(o[0]))) P.append(cols()); for (const o of PAGES[page][1]) P.append(row(o)); if (PAGES[page][0] === 'Controls') { const u = el('ul', 'pmHelp'); HELP.forEach((s, i) => u.append(el('li', '', tr(i === 2 && OPT.onestick ? 'Gamepad: either stick rolls and steers, like the stick on a touch screen' : s)))); P.append(u); }
       const body = el('div', 'pmBody'); body.append(tabs, P); return [h, body];
     },
     // The texts are read once when a page starts, so the menu starts again in the new language and comes back to this page

@@ -75,6 +75,8 @@ static const char *const KLANG[][7] = {
   { "U-turn", "Demi-tour", "Kehrtwende", "Inversione", "Media vuelta", "Uターン", "뒤돌기" },
   { "Royal Look", "Regard royal", "Königsblick", "Sguardo reale", "Mirada real", "ロイヤルルック", "로열 룩" },
   { "Prince Look", "Regard du Prince", "Prinzenblick", "Sguardo del Principe", "Mirada del Príncipe", "王子ルック", "왕자 룩" },
+  { "One-stick control", "Contrôle à un seul stick", "Steuerung mit einem Stick", "Controllo con una sola levetta", "Control con una sola palanca", "スティック1本で操作", "스틱 하나로 조작" },
+  { "Gamepad: either stick rolls and steers, like the stick on a touch screen", "Manette : chaque stick fait rouler et tourner, comme le stick de l’écran tactile", "Controller: Jeder Stick rollt und lenkt, wie der Stick auf dem Touchscreen", "Controller: ogni levetta fa rotolare e girare, come la levetta sul touch screen", "Mando: cualquier palanca hace rodar y girar, como la de la pantalla táctil", "ゲームパッド：どちらのスティックでも、タッチ画面のスティックと同じように転がして曲がれる", "게임패드: 어느 스틱으로든 터치 화면의 스틱처럼 굴리고 방향을 바꿉니다" },
   { "Rumble", "Vibrations", "Vibration", "Vibrazione", "Vibración", "振動", "진동" },
   { "Sound on or off", "Son oui ou non", "Ton an oder aus", "Audio sì o no", "Sonido sí o no", "音のオン・オフ", "소리 켜기, 끄기" },
   { "Stick", "Stick", "Stick", "Levetta", "Palanca", "スティック", "스틱" },
