@@ -25,8 +25,9 @@ RUN git clone -q --depth 1 -b "$SDL_VERSION" https://github.com/libsdl-org/SDL /
   && git init -q /quickjs && cd /quickjs && git fetch -q --depth 1 https://github.com/quickjs-ng/quickjs "$QUICKJS_COMMIT" && git checkout -q FETCH_HEAD
 
 COPY native /src/native
-# The key of the last build, if there is one. With the * it is no error when there is none (LICENSE is only there because COPY needs at least one file)
-COPY LICENSE dist/android-debug.keystore* /root/.android/
+# The key of the last build, if there is one. The [t] and the * make both names patterns, and a pattern may match nothing. A plain name that is not
+# there would stop the build, and the first time there is no dist at all (LICENSE is only there because COPY needs at least one file)
+COPY LICENSE dis[t]/android-debug.keystore* /root/.android/
 RUN cd /root/.android && if [ -f android-debug.keystore ]; then mv android-debug.keystore debug.keystore; else \
     keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"; fi
 RUN bash /SDL/android-project/gradlew -p /src/native/android --console=plain --no-daemon -PSDL_DIR=/SDL -PQUICKJS_DIR=/quickjs assembleDebug \
