@@ -1,0 +1,27 @@
+# Run workflow with a version such as v1.0.0: the browser version as a download on the Releases page, with release/notes.md. No game files are in it
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, such as v1.0.0'
+        required: true
+permissions:
+  contents: write
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Put it together
+        run: |
+          node tools/make_release.js "Katamari Re-Amore" && cp LICENSE "Katamari Re-Amore/"
+          zip -qr KatamariReAmore-web.zip "Katamari Re-Amore"; unzip -l KatamariReAmore-web.zip; ! unzip -l KatamariReAmore-web.zip | grep -iE "\.(caf|kpk|ipa|dat)$"
+      - name: Put it on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The version has to look like v1.0.0"; exit 1; }
+          gh release create "$VERSION" KatamariReAmore-web.zip --target "$GITHUB_SHA" --latest --title "Katamari Re-Amore $VERSION" --notes-file release/notes.md

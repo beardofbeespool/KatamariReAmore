@@ -1,6 +1,6 @@
 # Katamari Re-Amore
 
-A fan port of Katamari Amore, the 2011 iOS game (version 1.3.2). It runs in a browser on phones, tablets, and computers. There are also native versions, which still need more testing: [download them](https://github.com/heyjonanderson/KatamariReAmore/releases/latest) for Windows, Mac, and Linux. Android is not there yet.
+A fan port of Katamari Amore, the 2011 iOS game (version 1.3.2). It runs in a browser on phones, tablets, and computers. Native versions for Windows, Mac, Linux, and Android are coming later.
 
 All 18 stages, the three extra stages, and every mode are playable, in English, French, German, Italian, Spanish, and Japanese.
 

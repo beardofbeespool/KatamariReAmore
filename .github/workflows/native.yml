@@ -1,19 +1,14 @@
 # Test builds for Windows, Mac, Linux, and Android, under Artifacts on the page of a run. No game files are in them or needed for them.
-# Run workflow with a version such as v0.9.0 also puts the ones for computers on the Releases page, with release/notes.md. Android is not among them: it is signed with a new key each time, so it could not be updated
 name: Native builds
 on:
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to release, such as v0.9.0. Empty: only build'
-        default: ''
   push:
     branches: [main]
     paths: ['native/**', '.github/workflows/native.yml']
 permissions:
   contents: read
 concurrency:
-  group: native${{ inputs.version }}
+  group: native
   cancel-in-progress: true
 jobs:
   desktop:
@@ -111,27 +106,3 @@ jobs:
         with:
           name: emulator-pictures
           path: out
-  release:
-    if: inputs.version != ''
-    needs: desktop
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          sparse-checkout: release
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: katamari-re-amore-*
-          path: files
-          merge-multiple: true
-      - name: Put them on the Releases page
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-        run: |
-          rm -f files/*.apk; ls -la files; test "$(ls files | wc -l)" = 3
-          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The version has to look like v0.9.0"; exit 1; }
-          gh release create "$VERSION" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Katamari Re-Amore $VERSION (native beta)" --notes-file release/notes.md

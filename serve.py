@@ -1,4 +1,4 @@
-# Static server for the Katamari viewer. Default port 8791, or pass one: serve.py 9000. If busy, tries the next 20 ports.
+# Runs the game from this folder. Default port 8791, or pass one: serve.py 9000. If busy, tries the next 20 ports.
 import http.server, socketserver, os, socket, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 class H(http.server.SimpleHTTPRequestHandler):
@@ -28,9 +28,9 @@ for port in range(start, start + 21):
     try: srv = S(('0.0.0.0', port), H); break
     except OSError: print(f'port {port} is busy, trying the next one', flush=True)
 if not srv: sys.exit('no free port found')
-print(f'Katamari game:  http://localhost:{port}/game.html', flush=True)
+print(f'Katamari Re-Amore:  http://localhost:{port}/', flush=True)
 print('On your phone (same wifi), try each of these until one loads:', flush=True)
-for ip in (all_ips() or ['YOUR-PC-IP']): print(f'    http://{ip}:{port}/game.html', flush=True)
+for ip in (all_ips() or ['YOUR-PC-IP']): print(f'    http://{ip}:{port}/', flush=True)
 print('If none load: Windows Firewall is probably blocking Python. Allow it for Private networks when asked, or in an admin PowerShell run:', flush=True)
 print(f'    New-NetFirewallRule -DisplayName "Katamari port" -Direction Inbound -Protocol TCP -LocalPort {port} -Action Allow -Profile Private', flush=True)
 srv.serve_forever()
