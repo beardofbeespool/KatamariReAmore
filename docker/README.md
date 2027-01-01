@@ -107,4 +107,30 @@ The first time this downloads about 2 GB of Google's tools and takes a while. Do
 - **`KatamariReAmore-android.apk`**: the app. Copy it to your phone and open it. Android asks if you want to allow apps from this source, because it does not come from the Play Store. Put your IPA on the phone as well: the app asks for it the first time.
 - **`android-debug.keystore`**: the key the app was signed with. **Keep it.** Android only installs an update over an app when both have the same signature. The next build finds the key in `dist` and uses it again. Without it you would have to uninstall the app first, and that deletes your save.
 
-The apps that GitHub Actions builds have another key each time, so they do not go over this one.
+The app from the Releases page and the ones that GitHub Actions builds for every change may have a different key. Then they do not go over this one.
+
+## Put a new version on the Releases page
+
+GitHub builds all three versions and publishes them, with [.github/workflows/release.yml](../.github/workflows/release.yml). A *workflow* is a list of steps that GitHub runs on its own computers.
+
+### Once: give GitHub your Android key
+
+Each release has to be signed with the same key, or the new app does not go over the old one. The key must not be in the repo, where everyone could read it. A **secret** is the place for it: GitHub stores it encrypted, gives it only to this repo's workflows, and never shows it again.
+
+1. Get a key: the first [Android build](#build-the-android-version) makes one and leaves it in `dist`. Use the same one from then on.
+
+2. Turn it into text, because a secret is a text field. `base64` writes any file as plain letters and digits:
+
+   ```bash
+   base64 -w0 dist/android-debug.keystore
+   ```
+
+3. On GitHub: **Settings > Secrets and variables > Actions > New repository secret**. The name is `ANDROID_KEYSTORE`, the value is that text.
+
+Keep the file as well. You cannot get it back out of GitHub.
+
+### For each version
+
+1. Write what is new in [release/changes.md](../release/changes.md), under a heading with the version. It goes above the general text from [release/notes.md](../release/notes.md).
+2. On GitHub: **Actions > Release > Run workflow**. Type the version, such as `v1.2.0`, and start it.
+3. After some minutes the release is on the Releases page with its three files. If a step fails, nothing is published.

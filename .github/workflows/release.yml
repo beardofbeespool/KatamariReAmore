@@ -1,15 +1,46 @@
-# Run workflow with a version such as v1.0.0: the browser version as a download on the Releases page, with release/notes.md and the version's part of release/changes.md. No game files are in it
+# Actions > Release > Run workflow, with a version such as v1.1.0: builds the browser, Linux, and Android versions and puts them on the Releases page, with the version's
+# part of release/changes.md and release/notes.md. How to do it is in docker/README.md. No game files are in any of it.
+# A push that changes how they are built only builds them, to see that it still works, and publishes nothing.
 name: Release
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version, such as v1.0.0'
+        description: 'Version, such as v1.1.0'
         required: true
+  push:
+    paths: ['.github/workflows/release.yml', 'docker/linux.Dockerfile', 'docker/android.Dockerfile', '.dockerignore']
 permissions:
-  contents: write
+  contents: read
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
 jobs:
+  check:   # first what can go wrong quickly
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: The version is new
+        id: version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          V=$(echo "$VERSION" | tr -d '[:space:]' | sed -E 's/^[vV]?\.?//; s/^([0-9]+)$/\1.0.0/; s/^([0-9]+\.[0-9]+)$/\1.0/')
+          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::This is not a version such as v1.1.0"; exit 1; }
+          ! gh release view "v$V" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || { echo "::error::There is a release v$V already. Use the next number"; exit 1; }
+          echo "version=v$V" >> "$GITHUB_OUTPUT"
+      - name: The key for the Android app is there
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::The secret ANDROID_KEYSTORE is missing. Without it the new app could not go over the old one. docker/README.md says how to add it"; exit 1; }
+          echo "$KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key" && keytool -list -keystore "$RUNNER_TEMP/key" -storepass android -alias androiddebugkey || { echo "::error::The secret ANDROID_KEYSTORE is not the whole key. Add it again, see docker/README.md"; exit 1; }
   web:
+    needs: check
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -18,13 +49,76 @@ jobs:
         run: |
           node tools/make_release.js "Katamari Re-Amore" && cp LICENSE "Katamari Re-Amore/"
           zip -qr KatamariReAmore-web.zip "Katamari Re-Amore"; unzip -l KatamariReAmore-web.zip; ! unzip -l KatamariReAmore-web.zip | grep -iE "\.(caf|kpk|ipa|dat)$"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: KatamariReAmore-web.zip
+          if-no-files-found: error
+  linux:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: docker build --progress=plain -f docker/linux.Dockerfile --output dist .
+      - name: No game files in it
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y squashfs-tools xvfb libgl1-mesa-dri libgles2 libegl1 libxcursor1 libxi6 libxrandr2 libxfixes3 libxss1 libxkbcommon0 > /dev/null
+          F=dist/KatamariReAmore-x86_64.AppImage; unsquashfs -l -o "$($F --appimage-offset)" $F > list.txt; grep -q "usr/bin/katamari" list.txt; ! grep -iE "\.(caf|kpk|ipa|dat)$" list.txt
+      - name: It starts and draws the import screen
+        run: APPIMAGE_EXTRACT_AND_RUN=1 bash native/desktop_check.sh "$PWD/dist/KatamariReAmore-x86_64.AppImage"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/KatamariReAmore-x86_64.AppImage
+          if-no-files-found: error
+  android:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - name: The key that the app is signed with
+        if: github.event_name == 'workflow_dispatch'   # without it the build makes one, which is good enough for a try
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          mkdir -p dist && echo "$KEY" | tr -d '[:space:]' | base64 -d > dist/android-debug.keystore
+          keytool -exportcert -keystore dist/android-debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sha256sum | cut -d' ' -f1 > "$RUNNER_TEMP/signer"
+      - name: Build
+        run: |   # the servers with Gradle's files turn a busy builder away at times. What is there already is kept for the next try
+          for n in 1 2 3; do docker build --progress=plain -f docker/android.Dockerfile --output dist . && exit 0; echo "Try $n did not work"; sleep $((n * 60)); done; exit 1
+      - name: No game files in it, and signed with the right key
+        run: |
+          F=dist/KatamariReAmore-android.apk; unzip -l $F > list.txt; grep -q "lib/arm64-v8a/" list.txt; if grep -iE "\.(caf|kpk|ipa|dat)$" list.txt; then exit 1; fi
+          IS=$("$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)" verify --print-certs $F | sed -nE 's/^.*certificate SHA-256 digest: //p' | head -1); echo "Signed by $IS"; [ -n "$IS" ]
+          [ ! -f "$RUNNER_TEMP/signer" ] || [ "$IS" = "$(cat "$RUNNER_TEMP/signer")" ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: dist/KatamariReAmore-android.apk   # never the whole folder: the key is in it
+          if-no-files-found: error
+  publish:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [check, web, linux, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: files
+          merge-multiple: true
       - name: Put it on the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
-          V=$(echo "$VERSION" | tr -d '[:space:]' | sed -E 's/^[vV]?\.?//; s/^([0-9]+)$/\1.0.0/; s/^([0-9]+\.[0-9]+)$/\1.0/'); VERSION="v$V"
-          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "$VERSION is not a version such as v1.0.0"; exit 1; }
+          ls -la files; [ "$(ls files | wc -l)" = 3 ]
           awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on && NF' release/changes.md > new.txt
           { if [ -s new.txt ]; then echo "**New in $VERSION**"; echo; cat new.txt; echo; fi; cat release/notes.md; } > notes.txt
-          gh release create "$VERSION" KatamariReAmore-web.zip --target "$GITHUB_SHA" --latest --title "Katamari Re-Amore $VERSION" --notes-file notes.txt
+          gh release create "$VERSION" files/* --target "$GITHUB_SHA" --latest --title "Katamari Re-Amore $VERSION" --notes-file notes.txt
