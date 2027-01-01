@@ -1,0 +1,33 @@
+# The web server in the container. The same pages twice: plain on port 80, and encrypted on port 443.
+#
+# Why both? Browsers keep some features for "secure" pages: offline play, installing the game as an app, and in some browsers gamepads.
+# http://localhost counts as secure, http://192.168.x.x does not. So on the computer that runs the container port 80 is enough,
+# and a phone is better off with https.
+{
+	# A certificate for an address at home cannot come from a public authority, so Caddy makes its own
+	local_certs
+	# Nothing to install inside the container
+	skip_install_trust
+	# A browser that opens an IP address does not say which site it wants: then it is this one
+	default_sni {$LAN_HOST:localhost}
+	# No redirect from http to https, both are there to be used
+	auto_https disable_redirects
+	admin off
+}
+
+(game) {
+	root * /srv
+	encode zstd gzip
+	# The browser asks every time if a file is new, so an update is there on the next start
+	header Cache-Control "no-cache"
+	header X-Content-Type-Options "nosniff"
+	file_server
+}
+
+http:// {
+	import game
+}
+
+https://{$LAN_HOST:localhost} {
+	import game
+}

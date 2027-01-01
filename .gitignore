@@ -10,3 +10,6 @@
 *.kpk
 *.caf
 node_modules/
+# Docker: finished builds, and the settings of this computer
+/dist/
+/.env

@@ -2,13 +2,12 @@
 name: Native builds
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+  push:   # every branch, so a change can be tried out before it is merged
     paths: ['native/**', '.github/workflows/native.yml']
 permissions:
   contents: read
 concurrency:
-  group: native
+  group: native-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   desktop:
@@ -56,6 +55,9 @@ jobs:
       - name: It starts and draws the import screen
         run: |
           if [ "${{ matrix.name }}" = mac ]; then HOLES=1 bash native/desktop_check.sh "$PWD/build/Katamari Re-Amore.app/Contents/MacOS/Katamari Re-Amore"; elif [ "${{ matrix.name }}" = windows ]; then PATH="$PATH:/c/msys64/ucrt64/bin" GALLIUM_DRIVER=llvmpipe bash native/desktop_check.sh "$PWD/run/katamari.exe"; else bash native/desktop_check.sh "$PWD/build/katamari"; fi
+      - name: Save files go between this version and the web version
+        if: matrix.name == 'linux'
+        run: node tests/saves.js && node tests/native_saves.js "$PWD/build/katamari"
       - uses: actions/upload-artifact@v4
         with:
           name: katamari-re-amore-${{ matrix.name }}

@@ -1,5 +1,7 @@
 # Katamari Re-Amore
 
+> This is a fork of [heyjonanderson/KatamariReAmore](https://github.com/heyjonanderson/KatamariReAmore). It adds a [Docker setup](docker/README.md) to run the browser version and to build the Linux and Android versions, and a way to [export and import your save](docker/README.md#save-data). The game itself is Jon Anderson's work, with artwork by NonnyJonny.
+
 A fan port of Katamari Amore, the 2011 iOS game (version 1.3.2). It runs in a browser on phones, tablets, and computers. Native versions for Windows, Mac, Linux, and Android are coming later.
 
 All 18 stages, the three extra stages, and every mode are playable, in English, French, German, Italian, Spanish, and Japanese.
@@ -122,18 +124,26 @@ Each preset is a set of switches, and you can change any of them in Options, in 
 
 Lighting, textures, volume, rumble, an FPS counter, and always showing the touch buttons are in the options too. The language is on the title screen, and in the options on the UI Display page.
 
+## Save data
+
+Your progress stays on your device. **Options > Save Data** exports it to one file, which you can keep as a backup or import on another device. The browser, Linux, and Android versions all read the same file. [More about it](docker/README.md#save-data)
+
 ## Run it locally
 
-`python3 serve.py`, or `serve.bat` on Windows, then open the address it prints. There is no build step.
+With Docker: `docker compose up -d`, then open http://localhost:8080. [docker/README.md](docker/README.md) explains how it works, and how to build the Linux and Android versions.
+
+Without Docker: `python3 serve.py`, or `serve.bat` on Windows, then open the address it prints. There is no build step.
 
 ## What's in the repo
 
 - `menu.html`, `game.html`, `import.html`, and the scripts next to them: the web version, in plain JavaScript and WebGL
 - `sim.js`: rules and physics. `game.js`: drawing and HUD. `menu.js` and `pause.js`: menus
 - `ipa.js`, `import_worker.js`, and `imp/`: the importer, which builds the game from an IPA
+- `saves.js`, `saves.html`: the save as a file
+- `docker/`, `compose.yaml`: the web server, and building the Linux and Android versions in containers
 - `uprez.js`: enlarges and sharpens the menu pictures during the import
 - `native/`: the native version, in C with SDL3. Build steps are in [native/README.md](native/README.md)
-- `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`
+- `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`. `saves.js`, `native_saves.js`, and `saves_page.js` do not
 - [SPEC.md](SPEC.md): the app's file formats
 
 ## License
