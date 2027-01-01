@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Tools (Linux)
         if: matrix.name == 'linux'
-        run: sudo apt-get -qq update && sudo apt-get -qq install -y ninja-build xvfb libgl1-mesa-dri libgles2 libegl1 libasound2-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libudev-dev libwayland-dev libdecor-0-dev > /dev/null
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ninja-build squashfs-tools xvfb libgl1-mesa-dri libgles2 libegl1 libasound2-dev libpulse-dev libpipewire-0.3-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libdbus-1-dev libudev-dev libwayland-dev libdecor-0-dev > /dev/null
       - name: SDL and QuickJS-ng, fixed versions
         run: |
           git clone -q --depth 1 -b release-3.4.8 https://github.com/libsdl-org/SDL "$RUNNER_TEMP/SDL"
@@ -42,7 +42,7 @@ jobs:
           mkdir -p out "pack/Katamari Re-Amore"
           if [ "${{ matrix.name }}" = mac ]; then codesign --force --deep -s - "build/Katamari Re-Amore.app"; lipo -archs "build/Katamari Re-Amore.app/Contents/MacOS/Katamari Re-Amore"; ditto -c -k --keepParent "build/Katamari Re-Amore.app" out/KatamariReAmore-mac.zip; unzip -l out/KatamariReAmore-mac.zip
           elif [ "${{ matrix.name }}" = windows ]; then strip build/katamari.exe; cp -r build/katamari.exe build/res "pack/Katamari Re-Amore/"; (cd pack && 7z a -bso0 ../out/KatamariReAmore-windows-x64.zip "Katamari Re-Amore"); 7z l out/KatamariReAmore-windows-x64.zip; objdump -p build/katamari.exe | grep "DLL Name"
-          else strip build/katamari; cp -r build/katamari build/res "pack/Katamari Re-Amore/"; tar czf out/KatamariReAmore-linux-x64.tar.gz -C pack "Katamari Re-Amore"; tar tzf out/KatamariReAmore-linux-x64.tar.gz; ldd build/katamari; fi
+          else strip build/katamari; cp -r build/katamari build/res "pack/Katamari Re-Amore/"; tar czf out/KatamariReAmore-linux-x64.tar.gz -C pack "Katamari Re-Amore"; tar tzf out/KatamariReAmore-linux-x64.tar.gz; ldd build/katamari; bash native/appimage.sh build out; fi
           ls -la out
       - name: No game files in it
         run: |
@@ -58,6 +58,9 @@ jobs:
       - name: Save files go between this version and the web version
         if: matrix.name == 'linux'
         run: node tests/saves.js && node tests/native_saves.js "$PWD/build/katamari"
+      - name: The AppImage starts and draws the same
+        if: matrix.name == 'linux'
+        run: APPIMAGE_EXTRACT_AND_RUN=1 bash native/desktop_check.sh "$(ls "$PWD"/out/*.AppImage)" && ! unsquashfs -l -o "$(out/*.AppImage --appimage-offset)" out/*.AppImage | grep -iE "\.(caf|kpk|ipa|dat)$"
       - uses: actions/upload-artifact@v4
         with:
           name: katamari-re-amore-${{ matrix.name }}
