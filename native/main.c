@@ -1,6 +1,7 @@
 /* The native game's window (SDL3). Usage: katamari [DATA] [STAGE MODE]. DATA is a pack made by the importer (katamari.kpk beside the program when it is left out) or the web project's folder.
  * With a stage (S001) and a mode (0 Story, 1 Time Attack, 2 Exact Size, 3 Eternal) the run starts at once, otherwise the menus. The folder res beside the program holds the fonts.
- * For tests: KSCRIPT="30:ok 60:down 90:shot=/tmp/a.rgba 100:quit" sends menu actions at those frames, with a fixed clock and without sound. In a run, "roll" holds forward and "stop" lets go. KSAVE names the save file, KSIZE=960x640 the size of the window */
+ * --export-save FILE and --import-save FILE, after DATA if it is given, write the save to a file or add one to it, and end without a window.
+ * For tests: KSCRIPT="30:ok 60:down 90:shot=/tmp/a.rgba 100:quit" sends menu actions at those frames, with a fixed clock and without sound. In a run, "roll" holds forward and "stop" lets go. KSAVE names the save file, KSIZE=960x640 the size of the window, KSAVEFILE the file that Export save and Import save take instead of asking */
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <math.h>
@@ -11,6 +12,7 @@
 #include "kfx.h"
 #include "kui.h"
 #include "ktouch.h"
+#include "ksaveio.h"
 static void *gp(const char *n) { SDL_FunctionPointer f = SDL_GL_GetProcAddress(n); void *p; memcpy(&p, &f, sizeof p); return p; }
 #ifdef __ANDROID__
 #define FULL SDL_WINDOW_FULLSCREEN
@@ -69,6 +71,27 @@ static void royalLook(SDL_Gamepad *pad, KPlay *P, double dt, int playing) {   /*
   if (LOOKTEST) x = 1; kplay_look(P, playing ? held : 0, x, y, z, dt);
 }
 static KFiles *findData(int argc, char **argv, int *used) { char p[1200]; const char *b = SDL_GetBasePath(); KFiles *f; *used = 0; if (argc > 1 && (f = kfiles_open(argv[1]))) { *used = 1; return f; } snprintf(p, sizeof p, "%skatamari.kpk", b ? b : ""); return kfiles_open(p); }
+/* ---- the save as a file (ksaveio.h): from the options, or from the command line ---- */
+static void savePath(char *p, size_t n) { char *pr; if (getenv("KSAVE")) { snprintf(p, n, "%s", getenv("KSAVE")); return; } pr = SDL_GetPrefPath("", "KatamariReAmore"); snprintf(p, n, "%ssave.txt", pr ? pr : ""); SDL_free(pr); }
+static void dataPath(char *p, size_t n) { char *pr = SDL_GetPrefPath("", "KatamariReAmore"); snprintf(p, n, "%skatamari.kpk", pr ? pr : ""); SDL_free(pr); }
+/* Both give back the text for the player. On Android a path is a content:// address, which SDL opens like a file */
+static const char *saveOut(const KSave *V, KFiles *f, const char *path, int *ok) { char *t = ksaveio_export(V, f); *ok = t && SDL_SaveFile(path, t, strlen(t)); free(t); return *ok ? "The save was exported." : "The file could not be written."; }
+static const char *saveIn(KSave *V, KFiles *f, const char *path, int *got) { size_t n = 0; char *t = SDL_LoadFile(path, &n); if (!t) { *got = KIO_BAD; return "The file could not be read."; } *got = n > 4000000 ? KIO_BAD : ksaveio_import(V, f, t, n); SDL_free(t); return *got == KIO_NEWER ? "This save file is from a newer version. Please update the game." : *got == KIO_BAD ? "This is not a save file from this game." : "Done. The save was added."; }
+/* The file window gives its answer in a thread of its own, so it is only noted here and the main loop does the work */
+static char SAVEFILE[1200]; static SDL_AtomicInt SAVEPICK;   /* 1: a file was chosen, 2: there is no file window on this computer. Nothing when the player closes it */
+static void SDLCALL saveChosen(void *u, const char *const *l, int filter) { (void)u; (void)filter; if (!l) SDL_SetAtomicInt(&SAVEPICK, 2); else if (l[0]) { snprintf(SAVEFILE, sizeof SAVEFILE, "%s", l[0]); SDL_SetAtomicInt(&SAVEPICK, 1); } }
+static void saveAsk(SDL_Window *w, int out) {
+  static const SDL_DialogFileFilter F[1] = { { "JSON", "json" } }; static char name[1200]; const char *t = getenv("KSAVEFILE"), *home = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS); SDL_Time now; SDL_DateTime d;
+  if (t) { const char *l[2]; l[0] = t; l[1] = NULL; saveChosen(NULL, l, 0); return; } if (!home) home = SDL_GetUserFolder(SDL_FOLDER_HOME);
+  if (!out) { SDL_ShowOpenFileDialog(saveChosen, NULL, w, FULL ? NULL : F, FULL ? 0 : 1, NULL, false); return; }   /* Android shows every file: one that came by mail or chat may not be known as JSON there */
+  if (!SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &d, true)) memset(&d, 0, sizeof d); snprintf(name, sizeof name, "%skatamari-save-%04d-%02d-%02d.json", home ? home : "", d.year, d.month, d.day); SDL_ShowSaveFileDialog(saveChosen, NULL, w, F, 1, name);
+}
+/* --export-save or --import-save: -1 when neither is there, otherwise how the program ends */
+static int saveCommand(int argc, char **argv) {
+  static KSave V; int i, used, ok = 0, out; char p[1200]; const char *say; KFiles *f; for (i = 1; i < argc; i++) if (!strcmp(argv[i], "--export-save") || !strcmp(argv[i], "--import-save")) break; if (i >= argc) return -1;
+  out = argv[i][2] == 'e'; if (i + 1 >= argc) { fprintf(stderr, "%s needs the name of a file\n", argv[i]); return 1; } if (!(f = findData(i, argv, &used))) { dataPath(p, sizeof p); f = kfiles_open(p); } if (!f) { fprintf(stderr, "The game data was not found. Start the game once and import your IPA first.\n"); return 1; }
+  savePath(p, sizeof p); ksave_open(&V, p); say = out ? saveOut(&V, f, argv[i+1], &ok) : saveIn(&V, f, argv[i+1], &ok); if (!out) ok = ok > 0; kfiles_close(f); fprintf(ok ? stdout : stderr, "%s\n", say); return !ok;
+}
 /* one step of the test script: returns a KA_ action, or -1 for shot (the name goes to out) */
 /* a gamepad for the test script: sticks=lx,ly,rx,ry and press=N, release=N (the numbers of padNumber, 6 and 7 are the triggers) go through SDL like a plugged in one */
 static void fakePad(const char *w) {
@@ -110,9 +133,10 @@ static int importScreen(SDL_Window *w, KDraw **Dp, KText **Tp, const char *res, 
 #endif
 static int begin(KDraw *D, KFiles *f, KPlay *P, SDL_Window *w, int stage, int mode) { static const char *const M[5] = { "Story", "Time Attack", "Exact Size", "Eternal", "Extra" }; char s[80]; snprintf(s, sizeof s, "S%03d", stage); if (!kplay_start(P, f, s, mode) || !kdraw_stage(D, f, P)) return 0; snprintf(s, sizeof s, "Katamari Re-Amore: stage %d, %s", stage, M[mode]); SDL_SetWindowTitle(w, s); ksound_start(SND, P); return 1; }
 int main(int argc, char **argv) {
-  const char *test = getenv("KSCRIPT"); double hold = 0; int fresh = 0, used = 0, stage = 0, mode = 0, run = 1, load = 0, desktop = 0, mute = 0, frame = 0, roll = 0, lang = 0, nlang = KLANGS, i; SDL_Window *w = NULL; SDL_GLContext c = NULL; KFiles *f; KDraw *D; KText *T; KHud H; KFx X; KTouch G; KPlay P; KSave V; KStr *K; KUi *U; SDL_Gamepad *pad = NULL; SDL_AudioStream *au = NULL; Uint64 last, now; double acc = 0; const char *ipa = NULL; char own[1200], res[1200], shot[256] = ""; int lost = 0, playing; Sint16 ax0 = 0;
+  const char *test = getenv("KSCRIPT"); double hold = 0; int fresh = 0, used = 0, stage = 0, mode = 0, run = 1, load = 0, desktop = 0, mute = 0, frame = 0, roll = 0, lang = 0, nlang = KLANGS, i; SDL_Window *w = NULL; SDL_GLContext c = NULL; KFiles *f; KDraw *D; KText *T; KHud H; KFx X; KTouch G; KPlay P; KSave V; KStr *K; KUi *U; SDL_Gamepad *pad = NULL; SDL_AudioStream *au = NULL; Uint64 last, now; double acc = 0; const char *ipa = NULL; char own[1200], res[1200], shot[256] = ""; int lost = 0, playing, saving = 0; Sint16 ax0 = 0;
+  if ((i = saveCommand(argc, argv)) >= 0) return i;
   SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0"); SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1"); SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");   /* a finger is a finger only: it also counted as a mouse press before, so buttons got two */
-  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) return fail(SDL_GetError()); { char *pr = SDL_GetPrefPath("", "KatamariReAmore"); snprintf(own, sizeof own, "%skatamari.kpk", pr ? pr : ""); SDL_free(pr); }
+  if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) return fail(SDL_GetError()); dataPath(own, sizeof own);
 #ifdef KIMPORT
   if (argc > 1 && strlen(argv[1]) > 4 && !SDL_strcasecmp(argv[1] + strlen(argv[1]) - 4, ".ipa")) { ipa = argv[1]; f = NULL; used = 1; } else
 #endif
@@ -127,11 +151,11 @@ int main(int argc, char **argv) {
     { int ww = 1280, wh = 720; if (getenv("KSIZE")) sscanf(getenv("KSIZE"), "%dx%d", &ww, &wh); w = SDL_CreateWindow("Katamari Re-Amore", ww, wh, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | FULL); } c = w ? SDL_GL_CreateContext(w) : NULL; }
   if (!c) return fail(SDL_GetError()); SDL_GL_SetSwapInterval(test ? 0 : 1); D = kdraw_open(gp, desktop); if (kdraw_error(D)) return fail(kdraw_error(D));
   if (test) { const unsigned char *(*gs)(unsigned); void *q = gp("glGetString"); int dep = 0, smp = 0; memcpy(&gs, &q, sizeof q); SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &dep); SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &smp); printf("%s, %s, depth %d, samples %d\n", (const char *)gs(0x1F01), (const char *)gs(0x1F02), dep, smp); fflush(stdout); }
-  { const char *b = SDL_GetBasePath(); char *pr; snprintf(res, sizeof res, "%sres/", !FULL && b ? b : "");   /* on Android: inside the APK */ 
+  { const char *b = SDL_GetBasePath(); snprintf(res, sizeof res, "%sres/", !FULL && b ? b : "");   /* on Android: inside the APK */ 
 #if defined(__linux__) && !defined(__ANDROID__)
     { char q[1300]; size_t l; unsigned char *b2, *px; int iw, ih; snprintf(q, sizeof q, "%sicon.png", res); if ((b2 = kfiles_slurp(q, &l))) { if ((px = kpng_decode(b2, l, &iw, &ih))) { SDL_Surface *su = SDL_CreateSurfaceFrom(iw, ih, SDL_PIXELFORMAT_RGBA32, px, iw * 4); if (su) { SDL_SetWindowIcon(w, su); SDL_DestroySurface(su); } free(px); } free(b2); } }   /* Windows and the Mac take it from the program itself */
 #endif
-    if (!(T = ktext_open(D, res))) return fail("The folder res with the fonts has to be beside the program."); if (getenv("KSAVE")) ksave_open(&V, getenv("KSAVE")); else { char p[1200]; pr = SDL_GetPrefPath("", "KatamariReAmore"); snprintf(p, sizeof p, "%ssave.txt", pr ? pr : ""); SDL_free(pr); ksave_open(&V, p); } }
+    if (!(T = ktext_open(D, res))) return fail("The folder res with the fonts has to be beside the program."); { char p[1200]; savePath(p, sizeof p); ksave_open(&V, p); } }
   lang = (int)ksave_get(&V, "lang", -1); if (ksave_get(&V, "korean", 0) == 0) nlang = KLANGS - 1; if (lang < 0 || lang >= nlang) { int n = 0; SDL_Locale **l = SDL_GetPreferredLocales(&n); lang = 0; if (l && n) for (i = 0; i < nlang; i++) if (!strcmp(l[0]->language, KLANG_ID[i])) lang = i; SDL_free(l); } 
 #ifdef KIMPORT
   if (!f) { if (!importScreen(w, &D, &T, res, desktop, lang, own, ipa)) { SDL_Quit(); return 0; } if (!(f = kfiles_open(own))) return fail("The game data cannot be read."); }
@@ -171,6 +195,13 @@ int main(int argc, char **argv) {
     cmd = kui_draw(U, &P, pw, ph, dt);
     if (cmd == KC_RESTART || cmd == KC_LEAVE) ksound_scene(SND);
     if (cmd == KC_QUIT) run = 0; else if (cmd == KC_START) { kui_choice(U, &stage, &mode); load = 1; } else if (cmd == KC_RESTART) load = 1; else if (cmd == KC_STOP && P.S) { P.S->won = 1; ksound_bgm(SND, NULL); ksound_se(SND, "KD_SE_game_20"); } else if (cmd == KC_LEAVE) SDL_SetWindowTitle(w, "Katamari Re-Amore"); else if (cmd == KC_OPTIONS) { kui_options(U, &P); kplay_options(&P); kdraw_look(D, P.look, P.filter); kdraw_lips(D, P.soft); mute = ksave_get(&V, "mute", 0) != 0; ksound_mute(SND, mute); } else if (cmd == KC_REPORT && P.S) { char t[500]; kui_report(U, &P, t, sizeof t); SDL_SetClipboardText(t); } else if (cmd == KC_FULL) SDL_SetWindowFullscreen(w, !(SDL_GetWindowFlags(w) & SDL_WINDOW_FULLSCREEN)); else if (cmd == KC_LANG) { KStr *n; lang = kui_language(U); if ((n = kstr_open(f, lang))) { kstr_close(K); K = n; H.ja = lang == 5; kui_strings(U, K); ksave_set(&V, "lang", lang); } }
+    if (cmd == KC_EXPORT || cmd == KC_IMPORT) { saving = cmd; saveAsk(w, cmd == KC_EXPORT); }
+    if ((i = SDL_SetAtomicInt(&SAVEPICK, 0)) == 2) kui_told(U, "The file window did not open. Start the program with --export-save or --import-save and a file name.");
+    else if (i && saving == KC_EXPORT) kui_told(U, saveOut(&V, f, SAVEFILE, &i));
+    else if (i) { kui_told(U, saveIn(&V, f, SAVEFILE, &i));
+      if (i == KIO_SETTINGS) {   /* everything that was read from the save at the start, again */
+        KStr *n; int l = (int)ksave_get(&V, "lang", lang); if (l != lang && l >= 0 && l < nlang && (n = kstr_open(f, l))) { lang = l; kstr_close(K); K = n; H.ja = lang == 5; kui_strings(U, K); }
+        mute = ksave_get(&V, "mute", 0) != 0; ksound_mute(SND, mute); ksound_volume(SND, kui_volume(U, 0), kui_volume(U, 1)); kui_options(U, &P); kdraw_look(D, P.look, P.filter); kdraw_lips(D, P.soft); kui_rebind(U); } }
     if (shot[0]) { shoot(shot, pw, ph); shot[0] = 0; } SDL_GL_SwapWindow(w); frame++; if (!getenv("KSCRIPT")) SDL_Delay(1); }
   if (au) SDL_DestroyAudioStream(au); ksound_close(SND); kstr_close(K); ktext_close(T); kdraw_close(D); kplay_end(&P); kfiles_close(f); free(U); SDL_GL_DestroyContext(c); SDL_DestroyWindow(w); SDL_Quit(); return 0;
 }

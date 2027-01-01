@@ -19,7 +19,7 @@ window.KShell = { ctx: null, made: 0, make() { const C = window.AudioContext || 
     if (this.dataAt !== at) { this.drop(); this.dataAt = at; this.pack = new Promise((ok, no) => { const q = indexedDB.open('katamari-import', 1); q.onupgradeneeded = () => q.transaction.abort(); q.onerror = () => no(q.error); q.onsuccess = () => { const t = q.result.transaction('f', 'readonly'), r = t.objectStore('f').get('pack'); t.oncomplete = () => { q.result.close(); ok(r.result); }; t.onerror = t.onabort = () => { q.result.close(); no(t.error); }; }; }); this.pack.catch(() => { if (this.dataAt === at) this.drop(); }); }
     return this.pack;
   }, drop() { this.pack = this.dataAt = null; } };
-const OWN = /^(menu|game|import)\.html(\?[\w=&.,%-]*)?$/, at = location.hash.slice(1), f = document.createElement('iframe');
+const OWN = /^(menu|game|import|saves)\.html(\?[\w=&.,%-]*)?$/, at = location.hash.slice(1), f = document.createElement('iframe');
 f.title = 'Katamari Re-Amore'; f.allow = 'autoplay; gamepad; fullscreen';
 f.onload = () => { try { const l = f.contentWindow.location, p = l.pathname.split('/').pop() + l.search; if (OWN.test(p)) history.replaceState(history.state, '', '#' + p); } catch (e) { } f.contentWindow.focus(); };   // the address follows, so a reload opens the same page
 f.src = OWN.test(at) ? at : 'menu.html'; document.body.append(f);

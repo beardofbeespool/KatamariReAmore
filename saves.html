@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Katamari Re-Amore: save data</title>
+<style>
+  /* the look of import.html */
+  :root { color-scheme: dark; --bg: #120a26; --card: #21143f; --line: #6a4fb0; --fg: #f6f1ff; --mut: #b9abd9; --go: #ffd24a; --good: #8ff0a8; --bad: #ff8f8f; }
+  * { box-sizing: border-box; } body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 50% 0, #3a2170, var(--bg) 60%); color: var(--fg); font: 16px/1.5 "Trebuchet MS", system-ui, sans-serif; padding: 24px max(16px, env(safe-area-inset-left)); }
+  main { width: 100%; max-width: 560px; } h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; } h2 { font-size: 17px; margin: 0 0 4px; } p { margin: 0 0 14px; color: var(--mut); }
+  .box { background: var(--card); border-radius: 18px; padding: 18px 20px; margin: 0 0 16px; } .box ul { margin: 0 0 14px; padding-left: 20px; } .box p:last-child, .box ul:last-child { margin-bottom: 0; }
+  #drop { display: block; border: 2px dashed var(--line); text-align: center; cursor: pointer; } #drop.over, #drop:focus-within { border-color: var(--go); } #drop b { display: block; font-size: 17px; } #drop span { color: var(--mut); font-size: 14px; } #file { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  button, .btn { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 12px 22px; background: var(--go); color: #2b1b00; cursor: pointer; text-decoration: none; display: inline-block; } button:disabled { opacity: .45; cursor: default; }
+  label.opt { display: flex; gap: 10px; align-items: center; margin: 0 0 14px; cursor: pointer; } label.opt input { width: 20px; height: 20px; flex: none; accent-color: var(--go); }
+  a.q { color: var(--mut); display: inline-block; padding: 8px 0; } .say { font-weight: 700; } .good { color: var(--good); } .bad { color: var(--bad); } [hidden] { display: none !important; }
+</style></head><body><main>
+  <h1>Save Data</h1>
+  <p>Your progress is kept on this device only. Export it to a file to keep a copy or to move it to another device.</p>
+  <section class="box"><h2>On this device</h2><ul id="here"></ul><button id="export">Export save</button></section>
+  <label id="drop" class="box"><b>Import save</b><span>Drop a save file here, or tap to choose one</span><input type="file" id="file" accept=".json,application/json"></label>
+  <section id="found" class="box" hidden><h2>In the file</h2><ul id="there"></ul>
+    <label class="opt"><input type="checkbox" id="withSettings"><span>Also use the settings from the file</span></label>
+    <p>Importing never takes progress away. Of two records, the better one stays.</p><button id="add">Add to my save</button></section>
+  <p id="say" class="say" role="status" hidden></p>
+  <a class="q" href="menu.html">Back to the game</a>
+</main>
+<script src="lang.js?v=27"></script>
+<script src="saves.js?v=1"></script>
+<script>
+const $ = id => document.getElementById(id), tr = KLang.tr;
+document.documentElement.lang = localStorage.getItem('kl_lang') || 'en'; KLang.dom(document.body); document.title = 'Katamari Re-Amore: ' + tr('Save Data');
+let file = null;   // the save that was chosen, until it is added
+
+function say(text, good) { $('say').textContent = text ? tr(text) : ''; $('say').className = 'say ' + (good ? 'good' : 'bad'); $('say').hidden = !text; }
+// "9 stages cleared", "24 records", ... as a list
+function list(el, save) {
+  const n = KSaves.summary(save), lines = KSaves.isEmpty(save) ? [tr('Nothing yet')] : [tr('Stages cleared: {0}', n.cleared), tr('Records: {0}', n.records), tr('Objects in the Collection: {0}', n.objects), tr('Achievements: {0}', n.achievements)];
+  if (el === $('there') && save.savedAt) lines.unshift(new Date(save.savedAt).toLocaleString(document.documentElement.lang));
+  el.replaceChildren(...lines.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+}
+const showHere = () => list($('here'), KSaves.read(localStorage));
+
+$('export').onclick = async () => {
+  const name = KSaves.fileName(), f = new File([KSaves.text(KSaves.read(localStorage))], name, { type: 'application/json' });
+  // An iPhone or iPad shows its share sheet (Save to Files, AirDrop, ...), because a download from a Home Screen app is easily lost there
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  }
+  const a = document.createElement('a'), url = URL.createObjectURL(f); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); say('The save was exported.', true);
+};
+
+async function take(f) {
+  file = null; $('found').hidden = true; say(''); if (!f) return;
+  try { if (f.size > 4e6) throw new Error('This is not a save file from this game.'); file = KSaves.parse(await f.text()); } catch (e) { say(e.message); return; }
+  list($('there'), file); $('withSettings').checked = KSaves.isEmpty(KSaves.read(localStorage)); $('found').hidden = false;   // a device without progress is probably a new one: there the settings come along
+}
+$('file').onchange = e => { take(e.target.files[0]); e.target.value = ''; };
+for (const ev of ['dragover', 'dragenter']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); });
+for (const ev of ['dragleave', 'drop']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); });
+addEventListener('drop', e => take(e.dataTransfer.files[0]));
+$('add').onclick = () => {
+  try { KSaves.apply(localStorage, file, $('withSettings').checked); } catch (e) { say('There is no room for the save in this browser.'); return; }
+  file = null; $('found').hidden = true; showHere(); say('Done. The save was added.', true);
+};
+showHere();
+</script></body></html>

@@ -17,7 +17,7 @@ elseif(SDL_DIR)   # SDL from its source folder, inside the program: nothing to i
 else()
   find_package(SDL3 REQUIRED CONFIG)
 endif()
-set(SOURCES main.c kui.c kup.c ktext.c kstr.c ksave.c khud.c ktouch.c kdraw.c kplay.c kextra.c kpac.c kalbum.c kintro.c kfx.c ksound.c kcaf.c kfiles.c sim/ksim.c)
+set(SOURCES main.c kui.c kup.c ktext.c kstr.c ksave.c ksaveio.c khud.c ktouch.c kdraw.c kplay.c kextra.c kpac.c kalbum.c kintro.c kfx.c ksound.c kcaf.c kfiles.c sim/ksim.c)
 if(ANDROID)
   add_library(katamari SHARED ${SOURCES})
   set_target_properties(katamari PROPERTIES OUTPUT_NAME main)   # the name SDLActivity loads
