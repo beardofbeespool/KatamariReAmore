@@ -20,8 +20,10 @@ is_('Start skips the King before a stage', after(king, tap(START)), 'play'); is_
 is_('Start skips the story', after(modes, [(15, 'ok'), (60, 'where')], tap(START), sv='lang 0\n'), 'king')
 g = after(kin, tap(START)); ok('Start skips him in the stage', g.startswith('play focus') and ' kin 0' in g, g); g = after(kin, [(4, 'hide')]); ok('another window in front pauses, he goes on afterwards', g.startswith('play paused') and ' kin 2' in g, g)
 g = after(kin, tap(START), [(30, 'where')], tap(START)); is_('Start pauses a run', g, 'play paused'); is_('and goes on', after(kin, tap(START), [(30, 'where')], tap(START), tap(START)), 'play focus')
-def way(stage, mode, sticks): L = run([(60, 'where'), (1, 'sticks=' + sticks), (30, 'where')], stage, mode); q = [[float(x) for x in re.search(r'at (\S+) (\S+) yaw (\S+)', l).groups()] for l in L]; return [q[1][i] - q[0][i] for i in range(3)]
+def way(stage, mode, sticks, sv='lang 0\n'): L = run([(60, 'where'), (1, 'sticks=' + sticks), (30, 'where')], stage, mode, sv=sv); q = [[float(x) for x in re.search(r'at (\S+) (\S+) yaw (\S+)', l).groups()] for l in L]; return [q[1][i] - q[0][i] for i in range(3)]
 # S007 starts with the yaw at 0: forward is +z, and +x is the right side of the screen
 for n, s, i, d in (('both up', '0,-1,0,-1', 1, 1), ('both down', '0,1,0,1', 1, -1), ('both left', '-1,0,-1,0', 0, -1), ('both right', '1,0,1,0', 0, 1), ('left up, right down: turns right', '0,-1,0,1', 2, 1), ('left stick up: turns right', '0,-1,0,0', 2, 1)): v = way('S007', '4', s); ok(n, v[i] * d > 0.1, v)
+ONE = 'lang 0\nopt.onestick 1\n'
+for n, s, i, d in (('one stick: up rolls', '0,-1,0,0', 1, 1), ('the right one too', '0,0,0,-1', 1, 1), ('down rolls back', '0,1,0,0', 1, -1), ('right turns right', '1,0,0,0', 2, 1), ('up and left steers left', '-0.6,-0.8,0,0', 2, -1)): v = way('S007', '4', s, sv=ONE); ok(n, v[i] * d > 0.1 and (i == 2 or abs(v[2]) < 0.01), v)
 v = way('S021', '4', '-1,0,0,0'); ok('Galaga: left', v[0] > 5, v)   # its camera looks the other way, so the left side of the screen is +x
 sys.exit(bad > 0)
