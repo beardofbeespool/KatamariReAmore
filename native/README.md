@@ -13,6 +13,8 @@ With `-DSDL_DIR=<SDL source folder>` SDL is built into the program. Keep the `re
 
 On Linux, `bash native/appimage.sh build out` packs a finished build into `out/KatamariReAmore-x86_64.AppImage`: one file that runs without unpacking or installing, on systems about as new as the one it was built on. It needs `mksquashfs` (package squashfs-tools) and `curl`. If a system has no FUSE, start it with `--appimage-extract-and-run`.
 
+To build for Linux or Android without installing anything but Docker, see [docker/README.md](../docker/README.md).
+
 `katamari <pack or folder> S001 1` starts a stage right away. Modes: 0 Story, 1 Time Attack, 2 Exact Size, 3 Eternal.
 
 GitHub Actions builds all four platforms after every change (`native.yml`). The builds are under Artifacts on the page of a run.

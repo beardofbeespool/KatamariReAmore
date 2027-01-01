@@ -128,6 +128,8 @@ Lighting, textures, volume, rumble, an FPS counter, and always showing the touch
 
 `python3 serve.py`, or `serve.bat` on Windows, then open the address it prints. There is no build step.
 
+Or with Docker: `docker compose up -d`, then open http://localhost:8080. [docker/README.md](docker/README.md) explains how it works, and how to build the Linux and Android versions without installing any tools.
+
 ## What's in the repo
 
 - `menu.html`, `game.html`, `import.html`, and the scripts next to them: the web version, in plain JavaScript and WebGL
@@ -137,6 +139,7 @@ Lighting, textures, volume, rumble, an FPS counter, and always showing the touch
 - `native/`: the native version, in C with SDL3. Build steps are in [native/README.md](native/README.md)
 - `tests/`: Node and browser tests. Most need an imported game in `data/`, `audio/`, and `ui/`
 - [SPEC.md](SPEC.md): the app's file formats
+- `docker/`, `compose.yaml`: the web server, and building the Linux and Android versions in containers
 
 ## License
 

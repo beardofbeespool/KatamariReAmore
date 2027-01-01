@@ -1,0 +1,13 @@
+# What docker build does not need to see. Game files above all: they must never end up in an image
+.git
+/data/
+/audio/
+*.ipa
+*.kpk
+*.caf
+.env
+node_modules/
+build/
+# the finished builds, but not the key the last Android build was signed with (docker/android.Dockerfile)
+/dist/*
+!/dist/android-debug.keystore
