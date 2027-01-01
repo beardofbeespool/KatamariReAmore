@@ -30,7 +30,8 @@ COPY native /src/native
 COPY LICENSE dis[t]/android-debug.keystore* /root/.android/
 RUN cd /root/.android && if [ -f android-debug.keystore ]; then mv android-debug.keystore debug.keystore; else \
     keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Android Debug,O=Android,C=US"; fi
-RUN bash /SDL/android-project/gradlew -p /src/native/android --console=plain --no-daemon -PSDL_DIR=/SDL -PQUICKJS_DIR=/quickjs assembleDebug \
+# Gradle, the build program, fetches hundreds of small files. The cache keeps them for the next build: quicker, and the server does not turn us away
+RUN --mount=type=cache,target=/root/.gradle bash /SDL/android-project/gradlew -p /src/native/android --console=plain --no-daemon -PSDL_DIR=/SDL -PQUICKJS_DIR=/quickjs assembleDebug \
   && mkdir /out && cp /src/native/android/app/build/outputs/apk/debug/app-debug.apk /out/KatamariReAmore-android.apk && cp /root/.android/debug.keystore /out/android-debug.keystore
 
 FROM scratch
